@@ -158,12 +158,15 @@ CREATE TABLE sme_products (
   sme_name VARCHAR(200) NOT NULL,
   product_name VARCHAR(200) NOT NULL,
   image_url VARCHAR(500),
+  image_public_id VARCHAR(255),
   category VARCHAR(100),
   quantity INT NOT NULL DEFAULT 0,
   unit VARCHAR(30) DEFAULT 'pcs',
   received_date DATE,
   sample_location VARCHAR(150),
-  status ENUM('active', 'archived', 'returned', 'disposed') NOT NULL DEFAULT 'active',
+  mfg_date DATE,
+  expiry_date DATE,
+  status ENUM('active', 'archived', 'returned', 'disposed', 'expired') NOT NULL DEFAULT 'active',
   description TEXT,
   notes TEXT,
   recorded_by INT,
@@ -171,6 +174,20 @@ CREATE TABLE sme_products (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (recorded_by) REFERENCES users(id) ON DELETE
   SET NULL
+);
+-- =====================================================
+-- SME Product Images (Multi-image support)
+-- =====================================================
+CREATE TABLE sme_product_images (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  sme_product_id INT NOT NULL,
+  image_url VARCHAR(500) NOT NULL,
+  image_public_id VARCHAR(255),
+  caption VARCHAR(255),
+  is_primary BOOLEAN DEFAULT FALSE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (sme_product_id) REFERENCES sme_products(id) ON DELETE CASCADE,
+  INDEX idx_sme_product (sme_product_id)
 );
 -- =====================================================
 -- Activity Log

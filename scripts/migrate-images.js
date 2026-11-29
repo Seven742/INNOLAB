@@ -15,12 +15,18 @@ envContent.split('\n').forEach(line => {
 });
 
 async function migrate() {
+  const isSSL =
+    env.DB_SSL === 'true' ||
+    (env.DB_HOST && env.DB_HOST.includes('tidbcloud.com')) ||
+    (env.DB_HOST && !['localhost', '127.0.0.1'].includes(env.DB_HOST) && env.DB_SSL !== 'false');
+
   const conn = await mysql.createConnection({
     host: env.DB_HOST || 'localhost',
     port: parseInt(env.DB_PORT || '3306'),
     user: env.DB_USER || 'root',
     password: env.DB_PASSWORD || '',
-    database: env.DB_NAME || 'iis'
+    database: env.DB_NAME || 'iis',
+    ...(isSSL ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } } : {}),
   });
 
   console.log('🔄 Running image schema migration...');

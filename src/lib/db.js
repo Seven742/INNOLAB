@@ -4,6 +4,11 @@ let pool;
 
 export function getPool() {
   if (!pool) {
+    const isSSL =
+      process.env.DB_SSL === 'true' ||
+      (process.env.DB_HOST && process.env.DB_HOST.includes('tidbcloud.com')) ||
+      (process.env.DB_HOST && !['localhost', '127.0.0.1'].includes(process.env.DB_HOST) && process.env.DB_SSL !== 'false');
+
     pool = mysql.createPool({
       host: process.env.DB_HOST || 'localhost',
       port: parseInt(process.env.DB_PORT || '3306'),
@@ -15,6 +20,7 @@ export function getPool() {
       queueLimit: 0,
       enableKeepAlive: true,
       keepAliveInitialDelay: 0,
+      ...(isSSL ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } } : {}),
     });
   }
   return pool;
@@ -22,7 +28,7 @@ export function getPool() {
 
 export async function query(sql, params = []) {
   const pool = getPool();
-  const [rows] = await pool.execute(sql, params);
+  const [rows] = await pool.query(sql, params);
   return rows;
 }
 
@@ -37,7 +43,7 @@ export async function insert(table, data) {
   const placeholders = keys.map(() => '?').join(', ');
   const sql = `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${placeholders})`;
   const pool = getPool();
-  const [result] = await pool.execute(sql, values);
+  const [result] = await pool.query(sql, values);
   return result;
 }
 
@@ -47,14 +53,14 @@ export async function update(table, data, whereClause, whereParams = []) {
   const setClause = keys.map(k => `${k} = ?`).join(', ');
   const sql = `UPDATE ${table} SET ${setClause} WHERE ${whereClause}`;
   const pool = getPool();
-  const [result] = await pool.execute(sql, [...values, ...whereParams]);
+  const [result] = await pool.query(sql, [...values, ...whereParams]);
   return result;
 }
 
 export async function remove(table, whereClause, whereParams = []) {
   const sql = `DELETE FROM ${table} WHERE ${whereClause}`;
   const pool = getPool();
-  const [result] = await pool.execute(sql, whereParams);
+  const [result] = await pool.query(sql, whereParams);
   return result;
 }
 

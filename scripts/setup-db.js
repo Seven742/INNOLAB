@@ -21,11 +21,17 @@ if (fs.existsSync(envPath)) {
   });
 }
 
+const useSSL =
+  env.DB_SSL === 'true' ||
+  (env.DB_HOST && env.DB_HOST.includes('tidbcloud.com')) ||
+  (env.DB_HOST && !['localhost', '127.0.0.1'].includes(env.DB_HOST) && env.DB_SSL !== 'false');
+
 const config = {
   host: env.DB_HOST || 'localhost',
   port: parseInt(env.DB_PORT || '3306'),
   user: env.DB_USER || 'root',
   password: env.DB_PASSWORD || '',
+  ...(useSSL ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } } : {}),
 };
 
 const dbName = env.DB_NAME || 'iis';

@@ -12,11 +12,18 @@ envContent.split('\n').forEach(line => {
 const mysql = require('mysql2/promise');
 
 async function run() {
+  const isSSL =
+    process.env.DB_SSL === 'true' ||
+    (process.env.DB_HOST && process.env.DB_HOST.includes('tidbcloud.com')) ||
+    (process.env.DB_HOST && !['localhost', '127.0.0.1'].includes(process.env.DB_HOST) && process.env.DB_SSL !== 'false');
+
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST,
+    port: parseInt(process.env.DB_PORT || '4000'),
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    database: process.env.DB_NAME,
+    ...(isSSL ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } } : {}),
   });
 
   const [totalItems] = await conn.query('SELECT COUNT(*) as count FROM inventory_items');
