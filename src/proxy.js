@@ -3,7 +3,13 @@ import { getToken } from 'next-auth/jwt';
 
 export async function proxy(req) {
   const secret = process.env.NEXTAUTH_SECRET || 'innolab-secret-key-change-in-production';
-  const token = await getToken({ req, secret });
+  const isHttps =
+    req.nextUrl.protocol === 'https:' ||
+    req.headers.get('x-forwarded-proto') === 'https';
+  let token = await getToken({ req, secret, secureCookie: isHttps });
+  if (!token) {
+    token = await getToken({ req, secret, secureCookie: !isHttps });
+  }
   const { pathname, search } = req.nextUrl;
 
   // 1. If user is already authenticated and visits /login, redirect to /dashboard

@@ -196,11 +196,17 @@ function LoginForm() {
         callbackUrl,
       });
       if (result?.error) {
-        setFormError(
-          result.error === 'Account is deactivated'
-            ? (isKh ? 'គណនីនេះត្រូវបានផ្អាក។ ទាក់ទង IT Admin។' : 'Account deactivated. Contact your administrator.')
-            : (isKh ? 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។' : 'Invalid email or password. Please try again.')
-        );
+        if (result.error === 'Account is deactivated') {
+          setFormError(isKh ? 'គណនីនេះត្រូវបានផ្អាក។ ទាក់ទង IT Admin។' : 'Account deactivated. Contact your administrator.');
+        } else if (
+          result.error === 'Invalid email or password' ||
+          result.error === 'Email and password are required' ||
+          result.error === 'CredentialsSignin'
+        ) {
+          setFormError(isKh ? 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។' : 'Invalid email or password. Please try again.');
+        } else {
+          setFormError(result.error);
+        }
       } else {
         window.location.href = callbackUrl;
       }

@@ -73,6 +73,6 @@ export const authOptions = {
     signIn: '/login',
     error: '/login',
   },
-  secret: process.env.NEXTAUTH_SECRET || 'innolab-dev-secret-change-in-production',
+  secret: process.env.NEXTAUTH_SECRET || 'innolab-secret-key-change-in-production',
 };
 
