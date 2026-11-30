@@ -197,7 +197,7 @@ export default function UsersPage() {
       {/* Users Table */}
       <div className="glass rounded-xl overflow-hidden">
         {loading ? (
-          <LoadingState message={t('loading')} />
+          <LoadingState variant="table" message={t('loading')} />
         ) : error ? (
           <ErrorState message={error} onRetry={fetchUsers} />
         ) : filteredUsers.length === 0 ? (

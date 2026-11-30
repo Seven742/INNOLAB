@@ -350,7 +350,7 @@ export default function InventoryPage() {
       {/* Main Table */}
       <div className="glass rounded-xl overflow-hidden">
         {loading ? (
-          <LoadingState message={t('loading')} />
+          <LoadingState variant="table" message={t('loading')} />
         ) : error ? (
           <ErrorState message={error} onRetry={fetchItems} />
         ) : items.length === 0 ? (

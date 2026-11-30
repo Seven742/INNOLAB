@@ -6,5 +6,5 @@ export { default as Textarea } from './Textarea';
 export { default as Badge } from './Badge';
 export { default as Modal, ConfirmModal } from './Modal';
 export { default as Pagination } from './Pagination';
-export { LoadingState, EmptyState, ErrorState } from './States';
+export { LoadingState, EmptyState, ErrorState, Skeleton } from './States';
 

@@ -248,7 +248,7 @@ export default function BorrowPage() {
       {/* Records Table */}
       <div className="glass rounded-xl overflow-hidden">
         {loading ? (
-          <LoadingState message={t('loading')} />
+          <LoadingState variant="table" message={t('loading')} />
         ) : error ? (
           <ErrorState message={error} onRetry={fetchRecords} />
         ) : records.length === 0 ? (

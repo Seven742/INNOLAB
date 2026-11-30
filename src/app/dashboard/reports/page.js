@@ -211,7 +211,7 @@ export default function ReportsPage() {
       {/* Report Table */}
       <div className="glass rounded-xl overflow-hidden">
         {loading ? (
-          <LoadingState message={t('loading')} />
+          <LoadingState variant="table" message={t('loading')} />
         ) : error ? (
           <ErrorState message={error} onRetry={fetchReport} />
         ) : data.length === 0 ? (

@@ -64,7 +64,7 @@ export default function DashboardPage() {
     }
   };
 
-  if (loading) return <LoadingState message={t('loading')} />;
+  if (loading) return <LoadingState variant="dashboard" message={t('loading')} />;
   if (error) return <ErrorState message={error} onRetry={fetchDashboard} />;
   if (!data) return null;
 

@@ -166,7 +166,7 @@ export default function CategoriesPage() {
 
       {/* Categories Grid */}
       {loading ? (
-        <LoadingState message={t('loading')} />
+        <LoadingState variant="cards" message={t('loading')} />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchCategories} />
       ) : categories.length === 0 ? (
