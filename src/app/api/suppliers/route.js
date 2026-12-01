@@ -1,5 +1,6 @@
 import { query, queryOne, insert, update, remove, logActivity } from '@/lib/db';
 import { success, created, error, badRequest, notFound } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -31,6 +32,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const body = await request.json();
     const { name, contact_person, email, phone, address, notes } = body;
 
@@ -46,7 +50,7 @@ export async function POST(request) {
       is_active: true,
     });
 
-    await logActivity(1, 'created', 'supplier', res.insertId, name.trim(), 'Registered new supplier');
+    await logActivity(user.id, 'created', 'supplier', res.insertId, name.trim(), 'Registered new supplier');
 
     return created({ id: res.insertId, name: name.trim() });
   } catch (err) {

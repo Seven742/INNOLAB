@@ -1,5 +1,6 @@
 import { query, queryOne, insert, update, logActivity } from '@/lib/db';
 import { success, created, error, badRequest, parsePagination, paginated } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -60,6 +61,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { user, errorResponse } = await requireAuth('stock:move');
+    if (errorResponse) return errorResponse;
+
     const body = await request.json();
     const { item_id, quantity, received_date, supplier_id, reference_no, notes } = body;
 
@@ -76,7 +80,7 @@ export async function POST(request) {
       quantity: qty,
       received_date: received_date || new Date().toISOString().split('T')[0],
       supplier_id: supplier_id ? parseInt(supplier_id) : item.supplier_id,
-      received_by: 1, // Admin user
+      received_by: user.id,
       reference_no: reference_no || null,
       notes: notes || null,
     });
@@ -93,7 +97,7 @@ export async function POST(request) {
     await update('inventory_items', { quantity: newQty, status: newStatus }, 'id = ?', [item_id]);
 
     // 3. Log activity
-    await logActivity(1, 'stock_in', 'stock', item_id, item.name, `Received +${qty} ${item.unit} (Ref: ${reference_no || 'N/A'})`);
+    await logActivity(user.id, 'stock_in', 'stock', item_id, item.name, `Received +${qty} ${item.unit} (Ref: ${reference_no || 'N/A'})`);
 
     return created({
       id: res.insertId,

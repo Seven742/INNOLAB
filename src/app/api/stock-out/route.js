@@ -1,5 +1,6 @@
 import { query, queryOne, insert, update, logActivity } from '@/lib/db';
 import { success, created, error, badRequest, parsePagination, paginated } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -59,6 +60,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { user, errorResponse } = await requireAuth('stock:move');
+    if (errorResponse) return errorResponse;
+
     const body = await request.json();
     const { item_id, quantity, reason, department, recipient, out_date, notes } = body;
 
@@ -82,7 +86,7 @@ export async function POST(request) {
       department: department || null,
       recipient: recipient || null,
       out_date: out_date || new Date().toISOString().split('T')[0],
-      recorded_by: 1, // Admin user
+      recorded_by: user.id,
       notes: notes || null,
     });
 
@@ -98,7 +102,7 @@ export async function POST(request) {
     await update('inventory_items', { quantity: newQty, status: newStatus }, 'id = ?', [item_id]);
 
     // 3. Log activity
-    await logActivity(1, 'stock_out', 'stock', item_id, item.name, `Dispatched -${qty} ${item.unit} to ${recipient || department || 'Staff'}`);
+    await logActivity(user.id, 'stock_out', 'stock', item_id, item.name, `Dispatched -${qty} ${item.unit} to ${recipient || department || 'Staff'}`);
 
     return created({
       id: res.insertId,

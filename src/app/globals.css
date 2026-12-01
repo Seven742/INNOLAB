@@ -451,6 +451,9 @@
   .mr-1 {
     margin-right: var(--spacing);
   }
+  .mr-auto {
+    margin-right: auto;
+  }
   .mb-0\.5 {
     margin-bottom: calc(var(--spacing) * 0.5);
   }
@@ -2411,6 +2414,14 @@
     .hover\:border-primary\/50:hover {
       border-color: color-mix(in oklab, #008290 50%, transparent);
     }
+    .hover\:bg-amber-500\/10:hover {
+      background-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 10%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-amber-500\/10:hover {
+        background-color: color-mix(in oklab, var(--color-amber-500) 10%, transparent);
+      }
+    }
     .hover\:bg-amber-500\/25:hover {
       background-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 25%, transparent);
     }
@@ -2471,6 +2482,14 @@
     .hover\:bg-danger\/10:hover {
       background-color: color-mix(in oklab, #EF4444 10%, transparent);
     }
+    .hover\:bg-emerald-500\/10:hover {
+      background-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 10%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-emerald-500\/10:hover {
+        background-color: color-mix(in oklab, var(--color-emerald-500) 10%, transparent);
+      }
+    }
     .hover\:bg-primary-light:hover {
       background-color: #00A3B5;
     }
@@ -2483,6 +2502,14 @@
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:bg-rose-500\/10:hover {
         background-color: color-mix(in oklab, var(--color-rose-500) 10%, transparent);
+      }
+    }
+    .hover\:bg-rose-500\/20:hover {
+      background-color: color-mix(in srgb, oklch(64.5% 0.246 16.439) 20%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-rose-500\/20:hover {
+        background-color: color-mix(in oklab, var(--color-rose-500) 20%, transparent);
       }
     }
     .hover\:bg-rose-600:hover {
@@ -2504,8 +2531,14 @@
         background-color: color-mix(in oklab, var(--color-white) 25%, transparent);
       }
     }
+    .hover\:text-amber-600:hover {
+      color: var(--color-amber-600);
+    }
     .hover\:text-danger:hover {
       color: #EF4444;
+    }
+    .hover\:text-emerald-600:hover {
+      color: var(--color-emerald-600);
     }
     .hover\:text-primary:hover {
       color: #008290;

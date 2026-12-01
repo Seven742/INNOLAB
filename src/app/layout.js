@@ -1,6 +1,7 @@
 import "./globals.css";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import { ThemeProvider } from "@/lib/ThemeContext";
+import AuthProvider from "@/components/providers/AuthProvider";
 
 export const metadata = {
   title: "INNOLAB - Inventory Management System",
@@ -43,11 +44,13 @@ export default function RootLayout({ children }) {
         className="min-h-full font-sans bg-bg-main text-text-main selection:bg-primary selection:text-white antialiased transition-colors duration-150"
         suppressHydrationWarning
       >
-        <ThemeProvider>
-          <LanguageProvider>
-            {children}
-          </LanguageProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <LanguageProvider>
+              {children}
+            </LanguageProvider>
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

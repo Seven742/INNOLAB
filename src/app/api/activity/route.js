@@ -1,8 +1,12 @@
 import { query, queryOne } from '@/lib/db';
 import { success, error, parsePagination, paginated } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
+    const { errorResponse } = await requireAuth('activity:view');
+    if (errorResponse) return errorResponse;
+
     const { searchParams } = new URL(request.url);
     const { page, limit, offset } = parsePagination(searchParams);
     const entityType = searchParams.get('entityType') || '';

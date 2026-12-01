@@ -14,10 +14,31 @@ import {
   Menu,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSession } from 'next-auth/react';
+import { hasPermission } from '@/lib/permissions';
 
 export default function TopNav({ mobileOpen, setMobileOpen }) {
   const pathname = usePathname();
   const { lang, setLang, t } = useLanguage();
+  const { data: session } = useSession();
+
+  const currentUser = session?.user;
+  const userName = currentUser?.name || 'User';
+  const userEmail = currentUser?.email || '';
+  const userRole = currentUser?.role || 'staff';
+  const userInitials = userName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase() || 'U';
+  const roleLabel =
+    userRole === 'admin'
+      ? t('administrator')
+      : userRole === 'manager'
+      ? t('manager')
+      : t('staff');
 
   const [showProfile, setShowProfile] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
@@ -228,36 +249,43 @@ export default function TopNav({ mobileOpen, setMobileOpen }) {
             aria-label="User Profile"
           >
             <div className="w-6 h-6 rounded-md bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-[10px]">
-              SA
+              {userInitials}
             </div>
             <div className="hidden sm:block text-left">
-              <p className="text-xs font-semibold text-text-main leading-none">Admin</p>
-              <p className="text-[10px] text-text-muted leading-none mt-0.5">Administrator</p>
+              <p className="text-xs font-semibold text-text-main leading-none">{userName}</p>
+              <p className="text-[10px] text-text-muted leading-none mt-0.5">{roleLabel}</p>
             </div>
           </button>
 
           {showProfile && (
             <div className="absolute right-0 top-full mt-2 w-52 bg-bg-surface rounded-xl shadow-xl border border-border animate-slideDown overflow-hidden z-50 backdrop-blur-xl">
               <div className="p-3 border-b border-border bg-black/[0.02] dark:bg-black/[0.2]">
-                <p className="text-xs font-semibold text-text-main">System Administrator</p>
-                <p className="text-[11px] text-text-muted truncate mt-0.5">admin@innolab.kh</p>
+                <p className="text-xs font-semibold text-text-main">{userName}</p>
+                {userEmail && <p className="text-[11px] text-text-muted truncate mt-0.5">{userEmail}</p>}
+                <p className="text-[10px] text-primary font-semibold uppercase tracking-wider mt-1">{roleLabel}</p>
               </div>
               <div className="p-1 space-y-0.5 text-xs">
-                <a
-                  href="/dashboard/settings"
-                  className="w-full px-3 py-2 rounded-lg flex items-center gap-2 text-text-secondary hover:text-text-main hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
-                >
-                  <Settings className="h-3.5 w-3.5 text-text-muted" />
-                  <span>{t('settings')}</span>
-                </a>
-                <a
-                  href="/dashboard/users"
-                  className="w-full px-3 py-2 rounded-lg flex items-center gap-2 text-text-secondary hover:text-text-main hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
-                >
-                  <User className="h-3.5 w-3.5 text-text-muted" />
-                  <span>{t('userManagement')}</span>
-                </a>
-                <div className="border-t border-border my-1" />
+                {hasPermission(userRole, 'settings:view') && (
+                  <a
+                    href="/dashboard/settings"
+                    className="w-full px-3 py-2 rounded-lg flex items-center gap-2 text-text-secondary hover:text-text-main hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-text-muted" />
+                    <span>{t('settings')}</span>
+                  </a>
+                )}
+                {hasPermission(userRole, 'users:manage') && (
+                  <a
+                    href="/dashboard/users"
+                    className="w-full px-3 py-2 rounded-lg flex items-center gap-2 text-text-secondary hover:text-text-main hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
+                  >
+                    <User className="h-3.5 w-3.5 text-text-muted" />
+                    <span>{t('userManagement')}</span>
+                  </a>
+                )}
+                {(hasPermission(userRole, 'settings:view') || hasPermission(userRole, 'users:manage')) && (
+                  <div className="border-t border-border my-1" />
+                )}
                 <button
                   onClick={async () => {
                     const { signOut } = await import('next-auth/react');

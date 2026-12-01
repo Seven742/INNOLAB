@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
 import {
   Users,
   Plus,
@@ -9,10 +10,7 @@ import {
   ShieldCheck,
   UserCheck,
   Edit2,
-  Lock,
-  Phone,
-  Mail,
-  Building,
+  Trash2,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -21,9 +19,16 @@ import Badge from '@/components/ui/Badge';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/States';
 import { useLanguage } from '@/lib/LanguageContext';
+import { hasPermission } from '@/lib/permissions';
 
 export default function UsersPage() {
   const { t, lang } = useLanguage();
+  const { data: session, status: sessionStatus } = useSession();
+  const currentUserId = session?.user?.id;
+  const currentUserRole = session?.user?.role;
+  const isAdmin = hasPermission(currentUserRole, 'users:manage');
+  const canDeleteUsers = hasPermission(currentUserRole, 'users:delete');
+
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -32,6 +37,7 @@ export default function UsersPage() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -47,8 +53,12 @@ export default function UsersPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await fetch('/api/users');
-      if (!res.ok) throw new Error('Failed to load user accounts');
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to load user accounts');
+      }
       const data = await res.json();
       setUsers(data || []);
     } catch (err) {
@@ -59,8 +69,32 @@ export default function UsersPage() {
   };
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    if (sessionStatus !== 'authenticated' || !isAdmin) return;
+    let active = true;
+    fetch('/api/users')
+      .then(async (res) => {
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || 'Failed to load user accounts');
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (active) {
+          setUsers(data || []);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionStatus, isAdmin]);
 
   const handleOpenAdd = () => {
     setFormData({
@@ -132,15 +166,41 @@ export default function UsersPage() {
     }
   };
 
-  const handleDeactivate = async () => {
+  const handleToggleActive = async (targetUser) => {
+    const userToToggle = targetUser || selectedUser;
+    if (!userToToggle) return;
+    setSubmitting(true);
+    try {
+      const nextState = !userToToggle.is_active;
+      const res = await fetch(`/api/users/${userToToggle.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: nextState }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Failed to update user status');
+      }
+      setIsDeactivateOpen(false);
+      fetchUsers();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!selectedUser) return;
     setSubmitting(true);
     try {
       const res = await fetch(`/api/users/${selectedUser.id}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error || 'Failed to deactivate user');
+        throw new Error(err.error || 'Failed to delete user');
       }
-      setIsDeactivateOpen(false);
+      setIsDeleteOpen(false);
+      setSelectedUser(null);
       fetchUsers();
     } catch (err) {
       alert(err.message);
@@ -167,6 +227,20 @@ export default function UsersPage() {
     u.department?.toLowerCase().includes(search.toLowerCase())
   );
 
+  const canModifyTarget = (u) => u.id !== 1 && String(u.id) !== String(currentUserId);
+
+  if (sessionStatus !== 'loading' && !isAdmin) {
+    return (
+      <ErrorState
+        message={
+          lang === 'kh'
+            ? 'មានតែអ្នកគ្រប់គ្រងប្រព័ន្ធ (Admin) ប៉ុណ្ណោះដែលមានសិទ្ធិគ្រប់គ្រង និងលុបគណនីអ្នកប្រើប្រាស់។'
+            : 'Only Administrators have permission to manage or delete user accounts.'
+        }
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -180,6 +254,49 @@ export default function UsersPage() {
         <Button variant="primary" size="sm" onClick={handleOpenAdd}>
           <Plus className="h-3.5 w-3.5" /> {t('addNewUser')}
         </Button>
+      </div>
+
+      {/* Role Permissions Summary */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="glass rounded-xl p-3.5 flex items-start gap-2.5 border border-primary/20">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <ShieldCheck className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-text-main">{t('admin')}</p>
+            <p className="text-[11px] text-text-muted mt-0.5">
+              {lang === 'kh'
+                ? 'សិទ្ធិពេញលេញ៖ បង្កើត កែប្រែ និងលុបអ្នកប្រើប្រាស់ កំណត់ប្រព័ន្ធ និងគ្រប់គ្រងស្តុកទាំងអស់'
+                : 'Full access: Create, edit & delete users, manage settings, and all inventory & reports'}
+            </p>
+          </div>
+        </div>
+        <div className="glass rounded-xl p-3.5 flex items-start gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+            <Shield className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-text-main">{t('manager')}</p>
+            <p className="text-[11px] text-text-muted mt-0.5">
+              {lang === 'kh'
+                ? 'គ្រប់គ្រងសារពើភ័ណ្ឌ ប្រភេទទំនិញ អ្នកផ្គត់ផ្គង់ ផលិតផល SME និងមើលរបាយការណ៍'
+                : 'Manage inventory, categories, suppliers, SME products, and view reports & activity'}
+            </p>
+          </div>
+        </div>
+        <div className="glass rounded-xl p-3.5 flex items-start gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-black/[0.05] text-text-secondary flex items-center justify-center shrink-0">
+            <UserCheck className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-text-main">{t('staff')}</p>
+            <p className="text-[11px] text-text-muted mt-0.5">
+              {lang === 'kh'
+                ? 'មើលទិន្នន័យសារពើភ័ណ្ឌ កត់ត្រាទំនិញចូល/ចេញ និងការខ្ចីសងឧបករណ៍'
+                : 'View inventory & catalog, record stock in/out, and manage equipment borrow/return'}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Search */}
@@ -263,14 +380,36 @@ export default function UsersPage() {
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
-                          {u.id !== 1 && u.is_active && (
-                            <button
-                              onClick={() => { setSelectedUser(u); setIsDeactivateOpen(true); }}
-                              className="p-1.5 text-text-muted hover:text-danger rounded-md hover:bg-danger/10"
-                              title={t('deactivate')}
-                            >
-                              <Shield className="h-3.5 w-3.5" />
-                            </button>
+                          {canModifyTarget(u) && (
+                            <>
+                              {u.is_active ? (
+                                <button
+                                  onClick={() => { setSelectedUser(u); setIsDeactivateOpen(true); }}
+                                  className="p-1.5 text-text-muted hover:text-amber-600 rounded-md hover:bg-amber-500/10"
+                                  title={t('deactivate')}
+                                >
+                                  <Shield className="h-3.5 w-3.5" />
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handleToggleActive(u)}
+                                  className="p-1.5 text-text-muted hover:text-emerald-600 rounded-md hover:bg-emerald-500/10"
+                                  title={t('activate')}
+                                >
+                                  <UserCheck className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              {canDeleteUsers && (
+                                <button
+                                  onClick={() => { setSelectedUser(u); setIsDeleteOpen(true); }}
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 rounded-md transition-colors"
+                                  title={t('deleteUser')}
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                  <span>{t('delete')}</span>
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -319,7 +458,7 @@ export default function UsersPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                  <div className="flex items-center justify-end gap-1.5 pt-0.5 flex-wrap">
                     <Button
                       variant="outline"
                       size="xs"
@@ -327,15 +466,38 @@ export default function UsersPage() {
                     >
                       <Edit2 className="h-3.5 w-3.5 mr-1 text-primary" /> {t('edit')}
                     </Button>
-                    {u.id !== 1 && u.is_active && (
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => { setSelectedUser(u); setIsDeactivateOpen(true); }}
-                        className="text-danger hover:bg-danger/10"
-                      >
-                        <Shield className="h-3.5 w-3.5 mr-1" /> {t('deactivate')}
-                      </Button>
+                    {canModifyTarget(u) && (
+                      <>
+                        {u.is_active ? (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => { setSelectedUser(u); setIsDeactivateOpen(true); }}
+                            className="text-amber-600 hover:bg-amber-500/10"
+                          >
+                            <Shield className="h-3.5 w-3.5 mr-1" /> {t('deactivate')}
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => handleToggleActive(u)}
+                            className="text-emerald-600 hover:bg-emerald-500/10"
+                          >
+                            <UserCheck className="h-3.5 w-3.5 mr-1" /> {t('activate')}
+                          </Button>
+                        )}
+                        {canDeleteUsers && (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => { setSelectedUser(u); setIsDeleteOpen(true); }}
+                            className="text-danger hover:bg-danger/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-1" /> {t('delete')}
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -426,6 +588,19 @@ export default function UsersPage() {
         size="md"
         footer={
           <>
+            {selectedUser && canModifyTarget(selectedUser) && canDeleteUsers && (
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setIsEditOpen(false);
+                  setIsDeleteOpen(true);
+                }}
+                disabled={submitting}
+                className="mr-auto"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> {t('deleteUser')}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => setIsEditOpen(false)} disabled={submitting}>
               {t('cancel')}
             </Button>
@@ -493,12 +668,25 @@ export default function UsersPage() {
       <ConfirmModal
         open={isDeactivateOpen}
         onClose={() => setIsDeactivateOpen(false)}
-        onConfirm={handleDeactivate}
+        onConfirm={() => handleToggleActive(selectedUser)}
         title={t('deactivate')}
         message={`${lang === 'kh' ? 'តើអ្នកប្រាកដជាចង់ផ្អាកគណនី' : 'Deactivate account for'} "${selectedUser?.full_name}"? ${lang === 'kh' ? 'ពួកគេនឹងមិនអាចចូលប្រើប្រព័ន្ធបានទៀតទេ។' : 'They will no longer be able to log in.'}`}
         confirmText={t('deactivate')}
         cancelText={t('cancel')}
-        variant="danger"
+        danger
+        loading={submitting}
+      />
+
+      {/* Permanent Delete User confirmation */}
+      <ConfirmModal
+        open={isDeleteOpen}
+        onClose={() => setIsDeleteOpen(false)}
+        onConfirm={handleDeleteUser}
+        title={t('deleteUser')}
+        message={`${lang === 'kh' ? 'តើអ្នកប្រាកដជាចង់លុបគណនីអ្នកប្រើប្រាស់' : 'Permanently delete user account'} "${selectedUser?.full_name}" (${selectedUser?.email})? ${lang === 'kh' ? 'សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។' : 'This action cannot be undone.'}`}
+        confirmText={t('delete')}
+        cancelText={t('cancel')}
+        danger
         loading={submitting}
       />
     </div>

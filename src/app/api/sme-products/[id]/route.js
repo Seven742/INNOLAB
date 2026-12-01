@@ -1,9 +1,13 @@
 import { queryOne, update, remove, logActivity } from '@/lib/db';
 import { success, error, notFound } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 import { deleteImage } from '@/lib/storage';
 
 export async function PUT(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await request.json();
 
@@ -44,7 +48,7 @@ export async function PUT(request, { params }) {
     };
 
     await update('sme_products', updated, 'id = ?', [id]);
-    await logActivity(1, 'updated', 'sme_product', id, updated.product_name, `Updated SME product sample details`);
+    await logActivity(user.id, 'updated', 'sme_product', id, updated.product_name, `Updated SME product sample details`);
 
     return success({ id, ...updated });
   } catch (err) {
@@ -54,6 +58,9 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const existing = await queryOne('SELECT * FROM sme_products WHERE id = ?', [id]);
     if (!existing) return notFound('SME product record not found');
@@ -68,7 +75,7 @@ export async function DELETE(request, { params }) {
     }
 
     await remove('sme_products', 'id = ?', [id]);
-    await logActivity(1, 'deleted', 'sme_product', id, existing.product_name, `Deleted SME product sample`);
+    await logActivity(user.id, 'deleted', 'sme_product', id, existing.product_name, `Deleted SME product sample`);
 
     return success({ message: 'SME product removed' });
   } catch (err) {

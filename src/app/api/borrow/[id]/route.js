@@ -1,8 +1,12 @@
 import { query, queryOne, update, remove, logActivity } from '@/lib/db';
 import { success, error, notFound, badRequest } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function PUT(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('stock:move');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await request.json();
 
@@ -27,7 +31,7 @@ export async function PUT(request, { params }) {
         notes: body.notes ? `${record.notes ? record.notes + ' | ' : ''}Return note: ${body.notes}` : record.notes
       }, 'id = ?', [id]);
 
-      await logActivity(1, 'returned', 'equipment', record.item_id, record.item_name, `Returned by ${record.borrower_name}`);
+      await logActivity(user.id, 'returned', 'equipment', record.item_id, record.item_name, `Returned by ${record.borrower_name}`);
 
       return success({ message: 'Equipment returned successfully' });
     }
@@ -51,6 +55,9 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
+    const { errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const record = await queryOne('SELECT * FROM borrows WHERE id = ?', [id]);
     if (!record) return notFound('Borrow record not found');

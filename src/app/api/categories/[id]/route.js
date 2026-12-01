@@ -1,5 +1,6 @@
 import { query, queryOne, update, remove, logActivity } from '@/lib/db';
 import { success, error, notFound, badRequest } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request, { params }) {
   try {
@@ -14,6 +15,9 @@ export async function GET(request, { params }) {
 
 export async function PUT(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await request.json();
     const { name, description, color } = body;
@@ -33,7 +37,7 @@ export async function PUT(request, { params }) {
     };
 
     await update('categories', updated, 'id = ?', [id]);
-    await logActivity(1, 'updated', 'category', id, updated.name, 'Updated category details');
+    await logActivity(user.id, 'updated', 'category', id, updated.name, 'Updated category details');
 
     return success({ id, ...updated });
   } catch (err) {
@@ -43,6 +47,9 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const existing = await queryOne('SELECT * FROM categories WHERE id = ?', [id]);
     if (!existing) return notFound('Category not found');
@@ -54,7 +61,7 @@ export async function DELETE(request, { params }) {
     }
 
     await remove('categories', 'id = ?', [id]);
-    await logActivity(1, 'deleted', 'category', id, existing.name, 'Deleted category');
+    await logActivity(user.id, 'deleted', 'category', id, existing.name, 'Deleted category');
 
     return success({ message: 'Category deleted successfully' });
   } catch (err) {

@@ -1,5 +1,6 @@
 import { query, queryOne, insert, update, logActivity } from '@/lib/db';
 import { success, created, error, badRequest, parsePagination, paginated } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -55,6 +56,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const body = await request.json();
     const { sme_name, product_name, category, quantity = 0, unit = 'pcs', received_date, sample_location, mfg_date, expiry_date, status = 'active', description, notes, image_url, image_public_id } = body;
 
@@ -82,10 +86,10 @@ export async function POST(request) {
       notes: notes || null,
       image_url: finalImageUrl || null,
       image_public_id: image_public_id || null,
-      recorded_by: 1,
+      recorded_by: user.id,
     });
 
-    await logActivity(1, 'created', 'sme_product', res.insertId, product_name.trim(), `Registered SME product from ${sme_name.trim()}`);
+    await logActivity(user.id, 'created', 'sme_product', res.insertId, product_name.trim(), `Registered SME product from ${sme_name.trim()}`);
 
     return created({ id: res.insertId, sme_name, product_name, image_url: finalImageUrl, image_public_id });
   } catch (err) {

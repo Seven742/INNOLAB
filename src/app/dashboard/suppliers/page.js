@@ -20,9 +20,13 @@ import Badge from '@/components/ui/Badge';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/States';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSession } from 'next-auth/react';
+import { hasPermission } from '@/lib/permissions';
 
 export default function SuppliersPage() {
   const { t, lang } = useLanguage();
+  const { data: session } = useSession();
+  const canManage = hasPermission(session?.user?.role, 'inventory:manage');
   const [suppliers, setSuppliers] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -150,9 +154,11 @@ export default function SuppliersPage() {
             {t('suppliersSubtitle')}
           </p>
         </div>
-        <Button variant="primary" size="sm" onClick={handleOpenAdd}>
-          <Plus className="h-3.5 w-3.5" /> {t('addSupplier')}
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="sm" onClick={handleOpenAdd}>
+            <Plus className="h-3.5 w-3.5" /> {t('addSupplier')}
+          </Button>
+        )}
       </div>
 
       {/* Search */}
@@ -196,22 +202,24 @@ export default function SuppliersPage() {
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleOpenEdit(sup)}
-                    className="p-1 text-text-muted hover:text-primary rounded-md hover:bg-bg-main"
-                    title={t('edit')}
-                  >
-                    <Edit2 className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    onClick={() => { setSelectedSupplier(sup); setIsDeleteOpen(true); }}
-                    className="p-1 text-text-muted hover:text-danger rounded-md hover:bg-danger-light"
-                    title={t('delete')}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleOpenEdit(sup)}
+                      className="p-1 text-text-muted hover:text-primary rounded-md hover:bg-bg-main"
+                      title={t('edit')}
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => { setSelectedSupplier(sup); setIsDeleteOpen(true); }}
+                      className="p-1 text-text-muted hover:text-danger rounded-md hover:bg-danger-light"
+                      title={t('delete')}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5 text-xs text-text-secondary border-t border-border-light pt-2.5">

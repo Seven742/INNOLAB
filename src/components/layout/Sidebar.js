@@ -19,29 +19,47 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSession } from 'next-auth/react';
+import { hasPermission } from '@/lib/permissions';
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
   const pathname = usePathname();
   const { t } = useLanguage();
+  const { data: session } = useSession();
+  const role = session?.user?.role;
 
-  const navItems = [
+  const rawNavItems = [
     { key: 'overview', href: '/dashboard', icon: LayoutDashboard },
-    { key: 'inventory', href: '/dashboard/inventory', icon: Package },
-    { key: 'categories', href: '/dashboard/categories', icon: FolderTree },
+    { key: 'inventory', href: '/dashboard/inventory', icon: Package, permission: 'inventory:view' },
+    { key: 'categories', href: '/dashboard/categories', icon: FolderTree, permission: 'inventory:view' },
     { type: 'divider', key: 'stockManagement' },
-    { key: 'stockIn', href: '/dashboard/stock-in', icon: ArrowDownToLine },
-    { key: 'stockOut', href: '/dashboard/stock-out', icon: ArrowUpFromLine },
-    { key: 'borrowReturn', href: '/dashboard/borrow', icon: RefreshCw },
+    { key: 'stockIn', href: '/dashboard/stock-in', icon: ArrowDownToLine, permission: 'stock:move' },
+    { key: 'stockOut', href: '/dashboard/stock-out', icon: ArrowUpFromLine, permission: 'stock:move' },
+    { key: 'borrowReturn', href: '/dashboard/borrow', icon: RefreshCw, permission: 'stock:move' },
     { type: 'divider', key: 'products' },
-    { key: 'smeProducts', href: '/dashboard/sme-products', icon: ShoppingBag },
-    { key: 'suppliers', href: '/dashboard/suppliers', icon: Truck },
+    { key: 'smeProducts', href: '/dashboard/sme-products', icon: ShoppingBag, permission: 'inventory:view' },
+    { key: 'suppliers', href: '/dashboard/suppliers', icon: Truck, permission: 'inventory:view' },
     { type: 'divider', key: 'analytics' },
-    { key: 'reports', href: '/dashboard/reports', icon: BarChart3 },
-    { key: 'activityHistory', href: '/dashboard/activity', icon: History },
+    { key: 'reports', href: '/dashboard/reports', icon: BarChart3, permission: 'reports:view' },
+    { key: 'activityHistory', href: '/dashboard/activity', icon: History, permission: 'activity:view' },
     { type: 'divider', key: 'administration' },
-    { key: 'userManagement', href: '/dashboard/users', icon: Users },
-    { key: 'settings', href: '/dashboard/settings', icon: Settings },
+    { key: 'userManagement', href: '/dashboard/users', icon: Users, permission: 'users:manage' },
+    { key: 'settings', href: '/dashboard/settings', icon: Settings, permission: 'settings:view' },
   ];
+
+  // Filter links by user role permission and strip dividers that have no visible items after them
+  const filteredLinks = rawNavItems.filter((item) => {
+    if (item.type === 'divider') return true;
+    if (!item.permission) return true;
+    if (!role) return ['inventory:view', 'stock:move'].includes(item.permission);
+    return hasPermission(role, item.permission);
+  });
+
+  const navItems = filteredLinks.filter((item, idx) => {
+    if (item.type !== 'divider') return true;
+    const next = filteredLinks[idx + 1];
+    return next && next.type !== 'divider';
+  });
 
   const isActive = (href) => {
     if (href === '/dashboard') return pathname === '/dashboard';

@@ -1,6 +1,9 @@
 import CredentialsProvider from 'next-auth/providers/credentials';
+import { getServerSession } from 'next-auth';
 import bcrypt from 'bcryptjs';
 import { queryOne } from './db';
+import { hasPermission } from './permissions';
+import { unauthorized, forbidden } from './api-helpers';
 
 export const authOptions = {
   providers: [
@@ -75,4 +78,35 @@ export const authOptions = {
   },
   secret: process.env.NEXTAUTH_SECRET || 'innolab-secret-key-change-in-production',
 };
+
+export async function getSessionUser() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return null;
+
+  const dbUser = await queryOne(
+    'SELECT id, full_name, email, role, avatar_url, is_active FROM users WHERE id = ?',
+    [session.user.id]
+  );
+
+  if (!dbUser || !dbUser.is_active) return null;
+
+  return {
+    id: dbUser.id,
+    name: dbUser.full_name,
+    email: dbUser.email,
+    role: dbUser.role,
+    avatar: dbUser.avatar_url,
+  };
+}
+
+export async function requireAuth(permission = null) {
+  const user = await getSessionUser();
+  if (!user) {
+    return { errorResponse: unauthorized('Authentication required') };
+  }
+  if (permission && !hasPermission(user.role, permission)) {
+    return { errorResponse: forbidden('You do not have permission to perform this action') };
+  }
+  return { user };
+}
 

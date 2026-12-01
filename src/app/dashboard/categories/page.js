@@ -15,6 +15,8 @@ import Textarea from '@/components/ui/Textarea';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/States';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSession } from 'next-auth/react';
+import { hasPermission } from '@/lib/permissions';
 
 const PRESET_COLORS = [
   '#008290', '#2B78C5', '#00E599', '#84E325',
@@ -24,6 +26,8 @@ const PRESET_COLORS = [
 
 export default function CategoriesPage() {
   const { t, lang } = useLanguage();
+  const { data: session } = useSession();
+  const canManage = hasPermission(session?.user?.role, 'inventory:manage');
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -147,9 +151,11 @@ export default function CategoriesPage() {
             {lang === 'kh' ? 'រៀបចំក្រុមសម្ភារៈការិយាល័យ ឧបករណ៍ និងផលិតផលសហគ្រាស' : 'Organize inventory supplies, equipment, and SME products'}
           </p>
         </div>
-        <Button variant="primary" size="sm" onClick={handleOpenAdd}>
-          <Plus className="h-3.5 w-3.5" /> {lang === 'kh' ? 'បន្ថែមប្រភេទថ្មី' : 'Add Category'}
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="sm" onClick={handleOpenAdd}>
+            <Plus className="h-3.5 w-3.5" /> {lang === 'kh' ? 'បន្ថែមប្រភេទថ្មី' : 'Add Category'}
+          </Button>
+        )}
       </div>
 
       {/* Search */}
@@ -204,22 +210,24 @@ export default function CategoriesPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleOpenEdit(cat)}
-                    className="p-1 text-text-muted hover:text-primary rounded-md hover:bg-bg-main transition-colors"
-                    title={t('edit')}
-                  >
-                    <Edit2 className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleOpenDelete(cat)}
-                    className="p-1 text-text-muted hover:text-danger rounded-md hover:bg-danger-light transition-colors"
-                    title={t('delete')}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleOpenEdit(cat)}
+                      className="p-1 text-text-muted hover:text-primary rounded-md hover:bg-bg-main transition-colors"
+                      title={t('edit')}
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleOpenDelete(cat)}
+                      className="p-1 text-text-muted hover:text-danger rounded-md hover:bg-danger-light transition-colors"
+                      title={t('delete')}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {cat.description && (

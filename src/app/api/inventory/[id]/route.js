@@ -1,5 +1,6 @@
 import { query, queryOne, update, remove, logActivity } from '@/lib/db';
 import { success, error, notFound } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 import { deleteImage } from '@/lib/storage';
 
 export async function GET(request, { params }) {
@@ -22,6 +23,9 @@ export async function GET(request, { params }) {
 
 export async function PUT(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await request.json();
 
@@ -79,7 +83,7 @@ export async function PUT(request, { params }) {
       await query(`UPDATE categories SET item_count = (SELECT COUNT(*) FROM inventory_items WHERE category_id = ?) WHERE id = ?`, [updatedData.category_id, updatedData.category_id]);
     }
 
-    await logActivity(1, 'updated', 'inventory', id, updatedData.name, `Updated inventory details for ${existing.item_code}`);
+    await logActivity(user.id, 'updated', 'inventory', id, updatedData.name, `Updated inventory details for ${existing.item_code}`);
 
     return success({ id, ...updatedData });
   } catch (err) {
@@ -89,6 +93,9 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const existing = await queryOne('SELECT * FROM inventory_items WHERE id = ?', [id]);
     if (!existing) return notFound('Item not found');
@@ -108,7 +115,7 @@ export async function DELETE(request, { params }) {
       await query(`UPDATE categories SET item_count = (SELECT COUNT(*) FROM inventory_items WHERE category_id = ?) WHERE id = ?`, [existing.category_id, existing.category_id]);
     }
 
-    await logActivity(1, 'deleted', 'inventory', id, existing.name, `Deleted item ${existing.item_code}`);
+    await logActivity(user.id, 'deleted', 'inventory', id, existing.name, `Deleted item ${existing.item_code}`);
 
     return success({ message: 'Item deleted successfully' });
   } catch (err) {

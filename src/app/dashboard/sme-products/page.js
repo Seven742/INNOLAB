@@ -27,9 +27,13 @@ import Pagination from '@/components/ui/Pagination';
 import ImageUpload from '@/components/ui/ImageUpload';
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/States';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSession } from 'next-auth/react';
+import { hasPermission } from '@/lib/permissions';
 
 export default function SmeProductsPage() {
   const { t, lang } = useLanguage();
+  const { data: session } = useSession();
+  const canManage = hasPermission(session?.user?.role, 'inventory:manage');
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
 
@@ -334,9 +338,11 @@ export default function SmeProductsPage() {
             {t('smeSubtitle')}
           </p>
         </div>
-        <Button variant="primary" size="sm" onClick={handleOpenAdd}>
-          <Plus className="h-3.5 w-3.5" /> {t('registerSMEProduct')}
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="sm" onClick={handleOpenAdd}>
+            <Plus className="h-3.5 w-3.5" /> {t('registerSMEProduct')}
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
@@ -480,20 +486,24 @@ export default function SmeProductsPage() {
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </button>
-                            <button
-                              onClick={() => handleOpenEdit(p)}
-                              className="p-1.5 text-text-muted hover:text-primary rounded-md hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                              title={t('edit')}
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => { setSelectedProduct(p); setIsDeleteOpen(true); }}
-                              className="p-1.5 text-text-muted hover:text-danger rounded-md hover:bg-danger/10"
-                              title={t('delete')}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            {canManage && (
+                              <>
+                                <button
+                                  onClick={() => handleOpenEdit(p)}
+                                  className="p-1.5 text-text-muted hover:text-primary rounded-md hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                  title={t('edit')}
+                                >
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => { setSelectedProduct(p); setIsDeleteOpen(true); }}
+                                  className="p-1.5 text-text-muted hover:text-danger rounded-md hover:bg-danger/10"
+                                  title={t('delete')}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -577,21 +587,25 @@ export default function SmeProductsPage() {
                       >
                         <Eye className="h-3.5 w-3.5 mr-1" /> {t('view')}
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={() => handleOpenEdit(p)}
-                      >
-                        <Edit2 className="h-3.5 w-3.5 mr-1 text-primary" /> {t('edit')}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => { setSelectedProduct(p); setIsDeleteOpen(true); }}
-                        className="text-danger hover:bg-danger/10"
-                      >
-                        <Trash2 className="h-3.5 w-3.5 mr-1" /> {t('delete')}
-                      </Button>
+                      {canManage && (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleOpenEdit(p)}
+                          >
+                            <Edit2 className="h-3.5 w-3.5 mr-1 text-primary" /> {t('edit')}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => { setSelectedProduct(p); setIsDeleteOpen(true); }}
+                            className="text-danger hover:bg-danger/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-1" /> {t('delete')}
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );

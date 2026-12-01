@@ -1,5 +1,6 @@
 import { query, queryOne, insert, update, remove, logActivity } from '@/lib/db';
 import { success, created, error, badRequest, parsePagination, paginated } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -63,6 +64,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { user, errorResponse } = await requireAuth('stock:move');
+    if (errorResponse) return errorResponse;
+
     const body = await request.json();
     const { item_id, borrower_name, borrower_department, borrower_contact, borrow_date, expected_return_date, notes } = body;
 
@@ -81,11 +85,11 @@ export async function POST(request) {
       borrow_date: borrow_date || new Date().toISOString().split('T')[0],
       expected_return_date,
       status: 'borrowed',
-      recorded_by: 1,
+      recorded_by: user.id,
       notes: notes || null,
     });
 
-    await logActivity(1, 'borrowed', 'equipment', item_id, item.name, `Borrowed by ${borrower_name.trim()}`);
+    await logActivity(user.id, 'borrowed', 'equipment', item_id, item.name, `Borrowed by ${borrower_name.trim()}`);
 
     return created({ id: res.insertId, item_id, borrower_name, status: 'borrowed' });
   } catch (err) {

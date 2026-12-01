@@ -1,8 +1,12 @@
 import { queryOne, update, remove, logActivity } from '@/lib/db';
 import { success, error, notFound, badRequest } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function PUT(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await request.json();
 
@@ -20,7 +24,7 @@ export async function PUT(request, { params }) {
     };
 
     await update('suppliers', updated, 'id = ?', [id]);
-    await logActivity(1, 'updated', 'supplier', id, updated.name, 'Updated supplier information');
+    await logActivity(user.id, 'updated', 'supplier', id, updated.name, 'Updated supplier information');
 
     return success({ id, ...updated });
   } catch (err) {
@@ -30,6 +34,9 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const existing = await queryOne('SELECT * FROM suppliers WHERE id = ?', [id]);
     if (!existing) return notFound('Supplier not found');
@@ -40,7 +47,7 @@ export async function DELETE(request, { params }) {
     }
 
     await remove('suppliers', 'id = ?', [id]);
-    await logActivity(1, 'deleted', 'supplier', id, existing.name, 'Deleted supplier');
+    await logActivity(user.id, 'deleted', 'supplier', id, existing.name, 'Deleted supplier');
 
     return success({ message: 'Supplier deleted successfully' });
   } catch (err) {

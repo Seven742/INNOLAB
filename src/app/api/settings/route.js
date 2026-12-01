@@ -1,9 +1,13 @@
 import { query, queryOne, update, insert, logActivity } from '@/lib/db';
 import { success, error } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 import { isCloudinaryConfigured } from '@/lib/storage';
 
 export async function GET() {
   try {
+    const { errorResponse } = await requireAuth();
+    if (errorResponse) return errorResponse;
+
     const rows = await query('SELECT setting_key, setting_value FROM settings');
     const settings = {};
     rows.forEach(r => {
@@ -26,6 +30,9 @@ export async function GET() {
 
 export async function PUT(request) {
   try {
+    const { user, errorResponse } = await requireAuth('settings:manage');
+    if (errorResponse) return errorResponse;
+
     const body = await request.json();
 
     for (const [key, value] of Object.entries(body)) {
@@ -33,13 +40,13 @@ export async function PUT(request) {
       
       const existing = await queryOne('SELECT id FROM settings WHERE setting_key = ?', [key]);
       if (existing) {
-        await update('settings', { setting_value: String(value) }, 'setting_key = ?', [key]);
+        await update('settings', { setting_value: String(value), updated_by: user.id }, 'setting_key = ?', [key]);
       } else {
-        await insert('settings', { setting_key: key, setting_value: String(value), updated_by: 1 });
+        await insert('settings', { setting_key: key, setting_value: String(value), updated_by: user.id });
       }
     }
 
-    await logActivity(1, 'updated', 'settings', 1, 'System Settings', 'Updated system preferences');
+    await logActivity(user.id, 'updated', 'settings', 1, 'System Settings', 'Updated system preferences');
 
     return success({ message: 'Settings saved successfully' });
   } catch (err) {

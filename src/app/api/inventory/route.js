@@ -1,5 +1,6 @@
 import { query, queryOne, insert, update, logActivity } from '@/lib/db';
 import { success, created, error, badRequest, parsePagination, paginated } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -74,6 +75,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { user, errorResponse } = await requireAuth('inventory:manage');
+    if (errorResponse) return errorResponse;
+
     const body = await request.json();
     const { name, category_id, quantity = 0, unit = 'pcs', min_stock_level = 0, location, purchase_price, supplier_id, purchase_date, description, image_url, image_public_id } = body;
 
@@ -118,7 +122,7 @@ export async function POST(request) {
       supplier_id: supplier_id ? parseInt(supplier_id) : null,
       purchase_date: purchase_date || null,
       status,
-      created_by: 1,
+      created_by: user.id,
     };
 
     const res = await insert('inventory_items', newItem);
@@ -131,7 +135,7 @@ export async function POST(request) {
       `, [newItem.category_id, newItem.category_id]);
     }
 
-    await logActivity(1, 'created', 'inventory', res.insertId, newItem.name, `Created item ${newItem.item_code} with quantity ${newItem.quantity}`);
+    await logActivity(user.id, 'created', 'inventory', res.insertId, newItem.name, `Created item ${newItem.item_code} with quantity ${newItem.quantity}`);
 
     return created({ id: res.insertId, ...newItem });
   } catch (err) {

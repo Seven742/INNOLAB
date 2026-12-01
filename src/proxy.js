@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { canAccessRoute } from './lib/permissions';
 
 export async function proxy(req) {
   const secret = process.env.NEXTAUTH_SECRET || 'innolab-secret-key-change-in-production';
@@ -26,6 +27,9 @@ export async function proxy(req) {
       const loginUrl = new URL('/login', req.url);
       loginUrl.searchParams.set('callbackUrl', pathname + search);
       return NextResponse.redirect(loginUrl);
+    }
+    if (!canAccessRoute(token.role, pathname)) {
+      return NextResponse.redirect(new URL('/dashboard', req.url));
     }
     return NextResponse.next();
   }

@@ -1,8 +1,12 @@
 import { query } from '@/lib/db';
 import { success, error } from '@/lib/api-helpers';
+import { requireAuth } from '@/lib/auth';
 
 export async function GET(request) {
   try {
+    const { errorResponse } = await requireAuth('reports:view');
+    if (errorResponse) return errorResponse;
+
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'inventory';
     const startDate = searchParams.get('startDate') || '';

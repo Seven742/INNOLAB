@@ -32,9 +32,13 @@ import Pagination from '@/components/ui/Pagination';
 import ImageUpload from '@/components/ui/ImageUpload';
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/States';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSession } from 'next-auth/react';
+import { hasPermission } from '@/lib/permissions';
 
 export default function InventoryPage() {
   const { t, lang } = useLanguage();
+  const { data: session } = useSession();
+  const canManage = hasPermission(session?.user?.role, 'inventory:manage');
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -292,9 +296,11 @@ export default function InventoryPage() {
           <Button variant="outline" size="sm" onClick={exportCSV} disabled={!items.length}>
             <Download className="h-3.5 w-3.5" /> {t('exportCSV')}
           </Button>
-          <Button variant="primary" size="sm" onClick={handleOpenAdd}>
-            <Plus className="h-3.5 w-3.5" /> {t('addNewItem')}
-          </Button>
+          {canManage && (
+            <Button variant="primary" size="sm" onClick={handleOpenAdd}>
+              <Plus className="h-3.5 w-3.5" /> {t('addNewItem')}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -474,20 +480,24 @@ export default function InventoryPage() {
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </button>
-                            <button
-                              onClick={() => handleOpenEdit(item)}
-                              title={t('edit')}
-                              className="p-1.5 text-text-muted hover:text-primary rounded-md hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleOpenDelete(item)}
-                              title={t('delete')}
-                              className="p-1.5 text-text-muted hover:text-danger rounded-md hover:bg-danger/10 transition-colors"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            {canManage && (
+                              <>
+                                <button
+                                  onClick={() => handleOpenEdit(item)}
+                                  title={t('edit')}
+                                  className="p-1.5 text-text-muted hover:text-primary rounded-md hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
+                                >
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleOpenDelete(item)}
+                                  title={t('delete')}
+                                  className="p-1.5 text-text-muted hover:text-danger rounded-md hover:bg-danger/10 transition-colors"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -583,21 +593,25 @@ export default function InventoryPage() {
                       >
                         <Eye className="h-3.5 w-3.5 mr-1" /> {t('view')}
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={() => handleOpenEdit(item)}
-                      >
-                        <Edit2 className="h-3.5 w-3.5 mr-1 text-primary" /> {t('edit')}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => handleOpenDelete(item)}
-                        className="text-danger hover:bg-danger/10"
-                      >
-                        <Trash2 className="h-3.5 w-3.5 mr-1" /> {t('delete')}
-                      </Button>
+                      {canManage && (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleOpenEdit(item)}
+                          >
+                            <Edit2 className="h-3.5 w-3.5 mr-1 text-primary" /> {t('edit')}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => handleOpenDelete(item)}
+                            className="text-danger hover:bg-danger/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-1" /> {t('delete')}
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );

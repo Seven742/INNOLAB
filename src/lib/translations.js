@@ -217,7 +217,9 @@ export const translations = {
     staff: 'Staff',
     password: 'Password',
     accountActive: 'Account Active',
+    activate: 'Activate',
     deactivate: 'Deactivate',
+    deleteUser: 'Delete User',
     lastLogin: 'Last Login',
 
     // Settings
@@ -452,7 +454,9 @@ export const translations = {
     staff: 'បុគ្គលិកទូទៅ (Staff)',
     password: 'ពាក្យសម្ងាត់',
     accountActive: 'គណនីសកម្ម',
+    activate: 'បើកដំណើរការ',
     deactivate: 'ផ្អាកគណនី',
+    deleteUser: 'លុបអ្នកប្រើប្រាស់',
     lastLogin: 'ចូលប្រើចុងក្រោយ',
 
     // Settings
