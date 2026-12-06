@@ -50,11 +50,11 @@ export default function UsersPage() {
     phone: '',
   });
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
-      const res = await fetch('/api/users');
+      const res = await fetch('/api/users', { cache: 'no-store' });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || 'Failed to load user accounts');
@@ -64,14 +64,14 @@ export default function UsersPage() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     if (sessionStatus !== 'authenticated' || !isAdmin) return;
     let active = true;
-    fetch('/api/users')
+    fetch('/api/users', { cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -136,7 +136,7 @@ export default function UsersPage() {
         throw new Error(err.error || 'Failed to create user');
       }
       setIsAddOpen(false);
-      fetchUsers();
+      fetchUsers(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -157,8 +157,12 @@ export default function UsersPage() {
         const err = await res.json();
         throw new Error(err.error || 'Failed to update user');
       }
+      const updated = await res.json();
+      setUsers((prev) =>
+        prev.map((u) => (Number(u.id) === Number(selectedUser.id) ? { ...u, ...updated } : u))
+      );
       setIsEditOpen(false);
-      fetchUsers();
+      fetchUsers(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -181,8 +185,11 @@ export default function UsersPage() {
         const err = await res.json();
         throw new Error(err.error || 'Failed to update user status');
       }
+      setUsers((prev) =>
+        prev.map((u) => (Number(u.id) === Number(userToToggle.id) ? { ...u, is_active: nextState } : u))
+      );
       setIsDeactivateOpen(false);
-      fetchUsers();
+      fetchUsers(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -192,16 +199,18 @@ export default function UsersPage() {
 
   const handleDeleteUser = async () => {
     if (!selectedUser) return;
+    const deletedId = selectedUser.id;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/users/${selectedUser.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/users/${deletedId}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || 'Failed to delete user');
       }
+      setUsers((prev) => prev.filter((u) => Number(u.id) !== Number(deletedId)));
       setIsDeleteOpen(false);
       setSelectedUser(null);
-      fetchUsers();
+      fetchUsers(true);
     } catch (err) {
       alert(err.message);
     } finally {

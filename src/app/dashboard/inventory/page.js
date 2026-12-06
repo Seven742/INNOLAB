@@ -80,9 +80,9 @@ export default function InventoryPage() {
     image_public_id: '',
   });
 
-  const fetchItems = useCallback(async () => {
+  const fetchItems = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const params = new URLSearchParams({
         page: pagination.page,
         limit: pagination.limit,
@@ -93,7 +93,7 @@ export default function InventoryPage() {
         sortOrder,
       });
 
-      const res = await fetch(`/api/inventory?${params}`);
+      const res = await fetch(`/api/inventory?${params}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to load inventory items');
       const data = await res.json();
       setItems(data.data || []);
@@ -101,7 +101,7 @@ export default function InventoryPage() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [pagination.page, pagination.limit, search, categoryFilter, statusFilter, sortBy, sortOrder]);
 
@@ -208,7 +208,7 @@ export default function InventoryPage() {
         throw new Error(err.error || 'Failed to create item');
       }
       setIsAddOpen(false);
-      fetchItems();
+      fetchItems(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -234,8 +234,12 @@ export default function InventoryPage() {
         const err = await res.json();
         throw new Error(err.error || 'Failed to update item');
       }
+      const updatedItem = await res.json();
+      setItems((prev) =>
+        prev.map((it) => (Number(it.id) === Number(selectedItem.id) ? { ...it, ...updatedItem } : it))
+      );
       setIsEditOpen(false);
-      fetchItems();
+      fetchItems(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -244,15 +248,24 @@ export default function InventoryPage() {
   };
 
   const handleDeleteConfirm = async () => {
+    if (!selectedItem) return;
+    const deletedId = selectedItem.id;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/inventory/${selectedItem.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/inventory/${deletedId}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || 'Failed to delete item');
       }
+      setItems((prev) => prev.filter((it) => Number(it.id) !== Number(deletedId)));
+      setPagination((p) => {
+        const nextTotal = Math.max(0, p.total - 1);
+        const nextTotalPages = Math.max(1, Math.ceil(nextTotal / p.limit));
+        return { ...p, total: nextTotal, totalPages: nextTotalPages, page: Math.min(p.page, nextTotalPages) };
+      });
       setIsDeleteOpen(false);
-      fetchItems();
+      setSelectedItem(null);
+      fetchItems(true);
     } catch (err) {
       alert(err.message);
     } finally {

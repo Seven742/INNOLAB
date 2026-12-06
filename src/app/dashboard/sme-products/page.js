@@ -74,9 +74,9 @@ export default function SmeProductsPage() {
     image_public_id: '',
   });
 
-  const fetchProducts = useCallback(async () => {
+  const fetchProducts = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const params = new URLSearchParams({
         page: pagination.page,
         limit: pagination.limit,
@@ -85,7 +85,7 @@ export default function SmeProductsPage() {
         expiryStatus: expiryFilter,
       });
 
-      const res = await fetch(`/api/sme-products?${params}`);
+      const res = await fetch(`/api/sme-products?${params}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to load SME products');
       const data = await res.json();
       setProducts(data.data || []);
@@ -93,7 +93,7 @@ export default function SmeProductsPage() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [pagination.page, pagination.limit, search, statusFilter, expiryFilter]);
 
@@ -188,7 +188,7 @@ export default function SmeProductsPage() {
         throw new Error(err.error || 'Failed to register product');
       }
       setIsAddOpen(false);
-      fetchProducts();
+      fetchProducts(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -213,8 +213,12 @@ export default function SmeProductsPage() {
         const err = await res.json();
         throw new Error(err.error || 'Failed to update product');
       }
+      const updated = await res.json();
+      setProducts((prev) =>
+        prev.map((p) => (Number(p.id) === Number(selectedProduct.id) ? { ...p, ...updated } : p))
+      );
       setIsEditOpen(false);
-      fetchProducts();
+      fetchProducts(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -223,15 +227,24 @@ export default function SmeProductsPage() {
   };
 
   const handleDeleteConfirm = async () => {
+    if (!selectedProduct) return;
+    const deletedId = selectedProduct.id;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/sme-products/${selectedProduct.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/sme-products/${deletedId}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || 'Failed to delete');
       }
+      setProducts((prev) => prev.filter((p) => Number(p.id) !== Number(deletedId)));
+      setPagination((p) => {
+        const nextTotal = Math.max(0, p.total - 1);
+        const nextTotalPages = Math.max(1, Math.ceil(nextTotal / p.limit));
+        return { ...p, total: nextTotal, totalPages: nextTotalPages, page: Math.min(p.page, nextTotalPages) };
+      });
       setIsDeleteOpen(false);
-      fetchProducts();
+      setSelectedProduct(null);
+      fetchProducts(true);
     } catch (err) {
       alert(err.message);
     } finally {

@@ -46,17 +46,17 @@ export default function CategoriesPage() {
     color: '#008290',
   });
 
-  const fetchCategories = async () => {
+  const fetchCategories = async (silent = false) => {
     try {
-      setLoading(true);
-      const res = await fetch(`/api/categories?search=${encodeURIComponent(search)}`);
+      if (!silent) setLoading(true);
+      const res = await fetch(`/api/categories?search=${encodeURIComponent(search)}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to load categories');
       const data = await res.json();
       setCategories(data || []);
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -94,7 +94,7 @@ export default function CategoriesPage() {
         throw new Error(err.error || 'Failed to create category');
       }
       setIsAddOpen(false);
-      fetchCategories();
+      fetchCategories(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -115,8 +115,12 @@ export default function CategoriesPage() {
         const err = await res.json();
         throw new Error(err.error || 'Failed to update category');
       }
+      const updated = await res.json();
+      setCategories((prev) =>
+        prev.map((c) => (Number(c.id) === Number(selectedCat.id) ? { ...c, ...updated } : c))
+      );
       setIsEditOpen(false);
-      fetchCategories();
+      fetchCategories(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -125,15 +129,19 @@ export default function CategoriesPage() {
   };
 
   const handleDeleteConfirm = async () => {
+    if (!selectedCat) return;
+    const deletedId = selectedCat.id;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/categories/${selectedCat.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/categories/${deletedId}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || 'Failed to delete category');
       }
+      setCategories((prev) => prev.filter((c) => Number(c.id) !== Number(deletedId)));
       setIsDeleteOpen(false);
-      fetchCategories();
+      setSelectedCat(null);
+      fetchCategories(true);
     } catch (err) {
       alert(err.message);
     } finally {

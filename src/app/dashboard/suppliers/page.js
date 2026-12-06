@@ -47,17 +47,17 @@ export default function SuppliersPage() {
     notes: '',
   });
 
-  const fetchSuppliers = async () => {
+  const fetchSuppliers = async (silent = false) => {
     try {
-      setLoading(true);
-      const res = await fetch(`/api/suppliers?search=${encodeURIComponent(search)}`);
+      if (!silent) setLoading(true);
+      const res = await fetch(`/api/suppliers?search=${encodeURIComponent(search)}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to load suppliers');
       const data = await res.json();
       setSuppliers(data || []);
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -97,7 +97,7 @@ export default function SuppliersPage() {
         throw new Error(err.error || 'Failed to create supplier');
       }
       setIsAddOpen(false);
-      fetchSuppliers();
+      fetchSuppliers(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -118,8 +118,12 @@ export default function SuppliersPage() {
         const err = await res.json();
         throw new Error(err.error || 'Failed to update supplier');
       }
+      const updated = await res.json();
+      setSuppliers((prev) =>
+        prev.map((s) => (Number(s.id) === Number(selectedSupplier.id) ? { ...s, ...updated } : s))
+      );
       setIsEditOpen(false);
-      fetchSuppliers();
+      fetchSuppliers(true);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -128,15 +132,19 @@ export default function SuppliersPage() {
   };
 
   const handleDeleteConfirm = async () => {
+    if (!selectedSupplier) return;
+    const deletedId = selectedSupplier.id;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/suppliers/${selectedSupplier.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/suppliers/${deletedId}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || 'Failed to delete supplier');
       }
+      setSuppliers((prev) => prev.filter((s) => Number(s.id) !== Number(deletedId)));
       setIsDeleteOpen(false);
-      fetchSuppliers();
+      setSelectedSupplier(null);
+      fetchSuppliers(true);
     } catch (err) {
       alert(err.message);
     } finally {

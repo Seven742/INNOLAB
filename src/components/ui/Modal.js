@@ -135,8 +135,10 @@ export function ConfirmModal({
   confirmText = 'Confirm',
   cancelText = 'Cancel',
   danger = false,
+  variant,
   loading = false,
 }) {
+  const isDanger = danger || variant === 'danger';
   return (
     <Modal
       open={open}
@@ -149,7 +151,7 @@ export function ConfirmModal({
             {cancelText}
           </Button>
           <Button
-            variant={danger ? 'danger' : 'primary'}
+            variant={isDanger ? 'danger' : 'primary'}
             size="sm"
             onClick={onConfirm}
             loading={loading}

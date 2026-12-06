@@ -1,7 +1,10 @@
 // API response helpers
 
 export function success(data, status = 200) {
-  return Response.json(data, { status });
+  return Response.json(data, {
+    status,
+    headers: { 'Cache-Control': 'no-store, max-age=0' },
+  });
 }
 
 export function created(data) {
