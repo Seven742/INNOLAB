@@ -101,14 +101,26 @@ export default function StockInPage() {
     setIsModalOpen(true);
   };
 
+  const parseIntInput = (val) => {
+    if (val === '') return '';
+    const cleaned = String(val).replace(/[^0-9]/g, '');
+    if (cleaned === '') return '';
+    return String(parseInt(cleaned, 10));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const qty = parseInt(formData.quantity, 10) || 0;
+    if (qty < 1) {
+      alert(lang === 'kh' ? 'សូមបញ្ចូលចំនួនយ៉ាងតិច ១' : 'Quantity must be at least 1');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch('/api/stock-in', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, quantity: qty }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -350,10 +362,13 @@ export default function StockInPage() {
             <Input
               label={t('quantityReceived')}
               type="number"
+              inputMode="numeric"
               min="1"
+              placeholder="1"
               required
               value={formData.quantity}
-              onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setFormData({ ...formData, quantity: parseIntInput(e.target.value) })}
             />
             <Input
               label={t('receivedDate')}

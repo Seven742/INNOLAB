@@ -163,14 +163,25 @@ export default function SmeProductsPage() {
     fetchGallery(p.id);
   };
 
+  const parseIntInput = (val) => {
+    if (val === '') return '';
+    const cleaned = String(val).replace(/[^0-9]/g, '');
+    if (cleaned === '') return '';
+    return String(parseInt(cleaned, 10));
+  };
+
   const handleSubmitAdd = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const payload = {
+        ...formData,
+        quantity: formData.quantity === '' ? 0 : parseInt(formData.quantity, 10) || 0,
+      };
       const res = await fetch('/api/sme-products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -189,10 +200,14 @@ export default function SmeProductsPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const payload = {
+        ...formData,
+        quantity: formData.quantity === '' ? 0 : parseInt(formData.quantity, 10) || 0,
+      };
       const res = await fetch(`/api/sme-products/${selectedProduct.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -718,9 +733,12 @@ export default function SmeProductsPage() {
               <Input
                 label={t('quantity')}
                 type="number"
+                inputMode="numeric"
                 min="0"
+                placeholder="0"
                 value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 0 })}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setFormData({ ...formData, quantity: parseIntInput(e.target.value) })}
               />
               <Input
                 label={t('unit')}

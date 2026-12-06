@@ -23,7 +23,7 @@ const Input = forwardRef(function Input(
         <input
           ref={ref}
           className={`
-            w-full h-8.5 px-3 text-xs bg-[var(--bg-input)] border border-border rounded-lg
+            w-full h-10 sm:h-8.5 px-3 text-base sm:text-xs bg-[var(--bg-input)] border border-border rounded-lg
             text-text-main placeholder:text-text-muted/60
             transition-colors duration-150
             focus:border-primary-light focus:ring-1 focus:ring-primary/40 focus:outline-none

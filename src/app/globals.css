@@ -2654,6 +2654,9 @@
     .sm\:inline {
       display: inline;
     }
+    .sm\:h-8\.5 {
+      height: calc(var(--spacing) * 8.5);
+    }
     .sm\:max-h-\[78vh\] {
       max-height: 78vh;
     }
@@ -2759,6 +2762,10 @@
     .sm\:text-sm {
       font-size: var(--text-sm);
       line-height: var(--tw-leading, var(--text-sm--line-height));
+    }
+    .sm\:text-xs {
+      font-size: var(--text-xs);
+      line-height: var(--tw-leading, var(--text-xs--line-height));
     }
     .sm\:text-\[11px\] {
       font-size: 11px;

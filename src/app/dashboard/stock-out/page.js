@@ -101,10 +101,22 @@ export default function StockOutPage() {
     setIsModalOpen(true);
   };
 
+  const parseIntInput = (val) => {
+    if (val === '') return '';
+    const cleaned = String(val).replace(/[^0-9]/g, '');
+    if (cleaned === '') return '';
+    return String(parseInt(cleaned, 10));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (selectedItemMeta && formData.quantity > selectedItemMeta.quantity) {
-      alert(lang === 'kh' ? `មិនអាចដកទំនិញ ${formData.quantity} ${selectedItemMeta.unit} បានទេ ព្រោះក្នុងស្តុកមានត្រឹមតែ ${selectedItemMeta.quantity} ប៉ុណ្ណោះ។` : `Cannot dispatch ${formData.quantity} ${selectedItemMeta.unit}. Only ${selectedItemMeta.quantity} available.`);
+    const qty = parseInt(formData.quantity, 10) || 0;
+    if (qty < 1) {
+      alert(lang === 'kh' ? 'សូមបញ្ចូលចំនួនយ៉ាងតិច ១' : 'Quantity must be at least 1');
+      return;
+    }
+    if (selectedItemMeta && qty > selectedItemMeta.quantity) {
+      alert(lang === 'kh' ? `មិនអាចដកទំនិញ ${qty} ${selectedItemMeta.unit} បានទេ ព្រោះក្នុងស្តុកមានត្រឹមតែ ${selectedItemMeta.quantity} ប៉ុណ្ណោះ។` : `Cannot dispatch ${qty} ${selectedItemMeta.unit}. Only ${selectedItemMeta.quantity} available.`);
       return;
     }
     setSubmitting(true);
@@ -112,7 +124,7 @@ export default function StockOutPage() {
       const res = await fetch('/api/stock-out', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, quantity: qty }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -354,11 +366,14 @@ export default function StockOutPage() {
             <Input
               label={t('quantityDispatched')}
               type="number"
+              inputMode="numeric"
               min="1"
               max={selectedItemMeta?.quantity || 9999}
+              placeholder="1"
               required
               value={formData.quantity}
-              onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setFormData({ ...formData, quantity: parseIntInput(e.target.value) })}
             />
             <Input
               label={t('dispatchedDate')}

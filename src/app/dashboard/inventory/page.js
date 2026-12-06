@@ -182,14 +182,26 @@ export default function InventoryPage() {
     setIsViewOpen(true);
   };
 
+  const parseIntInput = (val) => {
+    if (val === '') return '';
+    const cleaned = String(val).replace(/[^0-9]/g, '');
+    if (cleaned === '') return '';
+    return String(parseInt(cleaned, 10));
+  };
+
   const handleSubmitAdd = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const payload = {
+        ...formData,
+        quantity: formData.quantity === '' ? 0 : parseInt(formData.quantity, 10) || 0,
+        min_stock_level: formData.min_stock_level === '' ? 0 : parseInt(formData.min_stock_level, 10) || 0,
+      };
       const res = await fetch('/api/inventory', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -208,10 +220,15 @@ export default function InventoryPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const payload = {
+        ...formData,
+        quantity: formData.quantity === '' ? 0 : parseInt(formData.quantity, 10) || 0,
+        min_stock_level: formData.min_stock_level === '' ? 0 : parseInt(formData.min_stock_level, 10) || 0,
+      };
       const res = await fetch(`/api/inventory/${selectedItem.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -727,11 +744,13 @@ export default function InventoryPage() {
               <Input
                 label={t('quantity')}
                 type="number"
+                inputMode="numeric"
                 min="0"
                 required
                 placeholder="0"
                 value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 0 })}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setFormData({ ...formData, quantity: parseIntInput(e.target.value) })}
               />
               <Input
                 label={t('unit')}
@@ -742,14 +761,17 @@ export default function InventoryPage() {
               <Input
                 label={t('minStockAlert')}
                 type="number"
+                inputMode="numeric"
                 min="0"
                 placeholder="5"
                 value={formData.min_stock_level}
-                onChange={(e) => setFormData({ ...formData, min_stock_level: parseInt(e.target.value) || 0 })}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setFormData({ ...formData, min_stock_level: parseIntInput(e.target.value) })}
               />
               <Input
                 label={t('purchasePrice')}
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 placeholder="0.00"
                 leftIcon={<DollarSign className="h-3.5 w-3.5" />}
@@ -888,10 +910,13 @@ export default function InventoryPage() {
               <Input
                 label={t('quantity')}
                 type="number"
+                inputMode="numeric"
                 min="0"
                 required
+                placeholder="0"
                 value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 0 })}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setFormData({ ...formData, quantity: parseIntInput(e.target.value) })}
               />
               <Input
                 label={t('unit')}
@@ -901,14 +926,19 @@ export default function InventoryPage() {
               <Input
                 label={t('minStockAlert')}
                 type="number"
+                inputMode="numeric"
                 min="0"
+                placeholder="0"
                 value={formData.min_stock_level}
-                onChange={(e) => setFormData({ ...formData, min_stock_level: parseInt(e.target.value) || 0 })}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setFormData({ ...formData, min_stock_level: parseIntInput(e.target.value) })}
               />
               <Input
                 label={t('purchasePrice')}
                 type="number"
+                inputMode="decimal"
                 step="0.01"
+                placeholder="0.00"
                 leftIcon={<DollarSign className="h-3.5 w-3.5" />}
                 value={formData.purchase_price}
                 onChange={(e) => setFormData({ ...formData, purchase_price: e.target.value })}
