@@ -53,7 +53,7 @@ export default function DashboardPage() {
   const fetchDashboard = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/dashboard');
+      const res = await fetch('/api/dashboard', { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to fetch dashboard data');
       const json = await res.json();
       setData(json);
@@ -572,29 +572,42 @@ export default function DashboardPage() {
                 </span>
               )}
             </div>
+            {lowStockItems.length > 0 && (
+              <Link
+                href="/dashboard/inventory?status=low_stock"
+                className="text-xs text-primary dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1 transition-colors"
+              >
+                {t('viewAll')} <ArrowRight className="h-3 w-3" />
+              </Link>
+            )}
           </div>
           {lowStockItems.length > 0 ? (
             <div className="space-y-2.5">
               {lowStockItems.map((item) => {
                 const pct = Math.round((item.quantity / Math.max(item.min_stock_level, 1)) * 100);
+                const isOut = item.quantity === 0;
                 return (
-                  <div key={item.id} className="p-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-border flex items-center justify-between">
+                  <Link
+                    key={item.id}
+                    href={`/dashboard/inventory?status=${isOut ? 'out_of_stock' : 'low_stock'}`}
+                    className="p-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] border border-border flex items-center justify-between transition-colors"
+                  >
                     <div className="min-w-0 flex-1 pr-3">
                       <p className="text-xs text-text-main font-bold truncate">{item.name}</p>
-                      <p className="text-[10px] text-text-muted">{item.category_name}</p>
+                      <p className="text-[10px] text-text-muted">{item.category_name || item.item_code}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className={`text-xs font-black ${item.quantity === 0 ? 'text-rose-500' : 'text-amber-500 dark:text-amber-400'}`}>
+                      <p className={`text-xs font-black ${isOut ? 'text-rose-500' : 'text-amber-500 dark:text-amber-400'}`}>
                         {item.quantity} <span className="text-[10px] font-normal text-text-muted">/ {item.min_stock_level} {item.unit}</span>
                       </p>
                       <div className="w-16 h-1.5 bg-black/[0.08] dark:bg-white/10 rounded-full mt-1 overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${item.quantity === 0 ? 'bg-rose-500' : pct <= 50 ? 'bg-amber-500 dark:bg-amber-400 shadow-xs' : 'bg-emerald-500 dark:bg-emerald-400'}`}
-                          style={{ width: `${Math.min(pct, 100)}%` }}
+                          className={`h-full rounded-full ${isOut ? 'bg-rose-500' : 'bg-amber-500 dark:bg-amber-400 shadow-xs'}`}
+                          style={{ width: `${isOut ? 100 : Math.min(Math.max(pct, 12), 100)}%` }}
                         />
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>

@@ -11,12 +11,12 @@ export async function GET() {
     
     // Low stock items (quantity <= min_stock_level but > 0)
     const lowStock = await queryOne(
-      'SELECT COUNT(*) as count FROM inventory_items WHERE quantity <= min_stock_level AND quantity > 0'
+      "SELECT COUNT(*) as count FROM inventory_items WHERE quantity <= min_stock_level AND quantity > 0 AND status != 'discontinued'"
     );
     
     // Out of stock
     const outOfStock = await queryOne(
-      'SELECT COUNT(*) as count FROM inventory_items WHERE quantity = 0'
+      "SELECT COUNT(*) as count FROM inventory_items WHERE quantity = 0 AND status != 'discontinued'"
     );
     
     // Borrowed equipment
@@ -108,11 +108,11 @@ export async function GET() {
     
     // Low stock alerts
     const lowStockItemsRows = await query(`
-      SELECT i.id, i.item_code, i.name, i.quantity, i.min_stock_level, i.unit, c.name as category_name
+      SELECT i.id, i.item_code, i.name, i.quantity, i.min_stock_level, i.unit, i.status, c.name as category_name
       FROM inventory_items i
       LEFT JOIN categories c ON c.id = i.category_id
-      WHERE i.quantity <= i.min_stock_level
-      ORDER BY (i.quantity * 1.0 / GREATEST(i.min_stock_level, 1)) ASC
+      WHERE i.quantity <= i.min_stock_level AND i.status != 'discontinued'
+      ORDER BY (i.quantity = 0) DESC, (i.quantity * 1.0 / GREATEST(i.min_stock_level, 1)) ASC
       LIMIT 8
     `);
     

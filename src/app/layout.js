@@ -2,6 +2,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import { ThemeProvider } from "@/lib/ThemeContext";
 import AuthProvider from "@/components/providers/AuthProvider";
+import PullToRefresh from "@/components/ui/PullToRefresh";
 
 export const metadata = {
   title: "INNOLAB - Inventory Management System",
@@ -47,6 +48,7 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           <ThemeProvider>
             <LanguageProvider>
+              <PullToRefresh />
               {children}
             </LanguageProvider>
           </ThemeProvider>

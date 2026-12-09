@@ -47,7 +47,15 @@ export default function InventoryPage() {
   // Filters & search
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const s = new URLSearchParams(window.location.search).get('status');
+      if (s && ['in_stock', 'low_stock', 'out_of_stock', 'discontinued'].includes(s)) {
+        return s;
+      }
+    }
+    return '';
+  });
   const [sortBy, setSortBy] = useState('created_at');
   const [sortOrder, setSortOrder] = useState('DESC');
 
