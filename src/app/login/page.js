@@ -52,9 +52,8 @@ const SLIDES = [
   },
 ];
 
-/* ── Angkor-inspired lotus / prasat SVG pattern ─────────────────────────── */
+/* ── Subtle dashed orbital rings behind center icon.png ─────────────────── */
 function LotusSVG() {
-  const petals = [0, 45, 90, 135, 180, 225, 270, 315];
   const lines = [0, 45, 90, 135, 180, 225, 270, 315];
   return (
     <svg
@@ -64,50 +63,21 @@ function LotusSVG() {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* Dashed rings */}
-      <circle cx="240" cy="360" r="220" stroke="#ffffff" strokeWidth="0.6" strokeDasharray="4 6" opacity="0.12" />
-      <circle cx="240" cy="360" r="160" stroke="#7FB2E8" strokeWidth="0.5" strokeDasharray="3 5" opacity="0.14" />
-      <circle cx="240" cy="360" r="100" stroke="#D4A93C" strokeWidth="0.5" strokeDasharray="2 4" opacity="0.18" />
+      {/* Dashed rings centered around icon.png */}
+      <circle cx="240" cy="300" r="210" stroke="#ffffff" strokeWidth="0.6" strokeDasharray="4 6" opacity="0.12" />
+      <circle cx="240" cy="300" r="155" stroke="#7FB2E8" strokeWidth="0.6" strokeDasharray="3 5" opacity="0.16" />
+      <circle cx="240" cy="300" r="108" stroke="#D4A93C" strokeWidth="0.6" strokeDasharray="2 4" opacity="0.20" />
 
-      {/* 8-petal lotus */}
-      {petals.map((deg, i) => {
-        const rad = (deg * Math.PI) / 180;
-        const r = 130;
-        const cx2 = 240 + r * Math.sin(rad);
-        const cy2 = 360 - r * Math.cos(rad);
-        return (
-          <path
-            key={i}
-            d={`M240,360 Q${240 + (cx2 - 240) * 0.4},${360 + (cy2 - 360) * 0.3} ${cx2},${cy2} Q${240 + (cx2 - 240) * 0.6},${360 + (cy2 - 360) * 0.3} 240,360 Z`}
-            fill="none"
-            stroke="#7FB2E8"
-            strokeWidth="0.8"
-            opacity="0.20"
-          />
-        );
-      })}
-
-      {/* Angkor Wat prasat silhouette */}
-      <g opacity="0.22" stroke="#D4A93C" strokeWidth="1" fill="none">
-        <path d="M240,220 L248,240 L252,270 L240,270 L228,270 L232,240 Z" />
-        <rect x="228" y="270" width="24" height="8" rx="1" />
-        <path d="M200,245 L207,260 L210,280 L190,280 L193,260 Z" />
-        <rect x="190" y="280" width="20" height="6" rx="1" />
-        <path d="M280,245 L287,260 L290,280 L270,280 L273,260 Z" />
-        <rect x="270" y="280" width="20" height="6" rx="1" />
-        <rect x="175" y="286" width="130" height="6" rx="2" />
-        <rect x="185" y="292" width="110" height="4" rx="1" />
-      </g>
-
-      {/* Cardinal radiating lines */}
+      {/* Cardinal radiating lines outside inner ring */}
       {lines.map((deg, i) => {
         const rad = (deg * Math.PI) / 180;
         return (
           <line
             key={i}
-            x1={240} y1={360}
-            x2={240 + 200 * Math.sin(rad)}
-            y2={360 - 200 * Math.cos(rad)}
+            x1={240 + 112 * Math.sin(rad)}
+            y1={300 - 112 * Math.cos(rad)}
+            x2={240 + 210 * Math.sin(rad)}
+            y2={300 - 210 * Math.cos(rad)}
             stroke="#ffffff"
             strokeWidth="0.4"
             opacity="0.08"
@@ -300,6 +270,16 @@ function LoginForm() {
               <span>{isKh ? 'ត្រឡប់' : 'Back to website'}</span>
               <ChevronRight className="h-3 w-3 opacity-80 group-hover:translate-x-0.5 transition-transform duration-200" />
             </a> */}
+          </div>
+
+          {/* Center: transparent /icon.png fitted cleanly on the left panel */}
+          <div className="relative z-10 my-auto py-4 flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icon.png"
+              alt="InnoLab Emblem"
+              className="w-50 h-50 xl:w-48 xl:h-48 object-contain select-none drop-shadow-[0_14px_30px_rgba(0,0,0,0.35)]"
+            />
           </div>
 
           {/* Bottom: caption + pagination dots */}
