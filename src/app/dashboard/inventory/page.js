@@ -113,11 +113,11 @@ export default function InventoryPage() {
     }
   }, [pagination.page, pagination.limit, search, categoryFilter, statusFilter, sortBy, sortOrder]);
 
-  const fetchMeta = async () => {
+  const fetchMeta = useCallback(async () => {
     try {
       const [catsRes, supsRes] = await Promise.all([
-        fetch('/api/categories'),
-        fetch('/api/suppliers?all=true'),
+        fetch('/api/categories', { cache: 'no-store' }),
+        fetch('/api/suppliers?all=true', { cache: 'no-store' }),
       ]);
       if (catsRes.ok) {
         const cats = await catsRes.json();
@@ -130,15 +130,29 @@ export default function InventoryPage() {
     } catch (err) {
       console.error('Error fetching metadata:', err);
     }
-  };
-
-  useEffect(() => {
-    fetchMeta();
   }, []);
 
   useEffect(() => {
-    fetchItems();
+    const timer = setTimeout(() => {
+      fetchMeta();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchMeta]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchItems();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchItems]);
+
+  const hasActiveFilters = Boolean(search || categoryFilter || statusFilter);
+  const clearFilters = () => {
+    setSearch('');
+    setCategoryFilter('');
+    setStatusFilter('');
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
 
   const handleOpenAdd = () => {
     setFormData({
@@ -308,25 +322,52 @@ export default function InventoryPage() {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'in_stock':
-        return <Badge variant="success" dot size="sm">{t('in_stock')}</Badge>;
+        return (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            {t('in_stock')}
+          </span>
+        );
       case 'low_stock':
-        return <Badge variant="warning" dot size="sm">{t('low_stock')}</Badge>;
+        return (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            {t('low_stock')}
+          </span>
+        );
       case 'out_of_stock':
-        return <Badge variant="danger" dot size="sm">{t('out_of_stock')}</Badge>;
+        return (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+            {t('out_of_stock')}
+          </span>
+        );
       case 'discontinued':
-        return <Badge variant="default" size="sm">{t('discontinued')}</Badge>;
+        return (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+            {t('discontinued')}
+          </span>
+        );
       default:
         return <Badge variant="default" size="sm">{status}</Badge>;
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-text-main tracking-tight">{t('inventoryTitle')}</h2>
-          <p className="text-xs text-text-secondary mt-0.5">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg sm:text-xl font-bold text-text-main tracking-tight">{t('inventoryTitle')}</h2>
+            {!loading && (
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-text-secondary border border-border tabular-nums">
+                {pagination.total}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-text-muted mt-0.5">
             {t('inventorySubtitle')}
           </p>
         </div>
@@ -343,8 +384,8 @@ export default function InventoryPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="glass rounded-xl p-3.5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+      <div className="bg-bg-surface border border-border rounded-xl p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Input
             placeholder={t('search') + '...'}
             value={search}
@@ -389,23 +430,43 @@ export default function InventoryPage() {
             ]}
           />
         </div>
+        {hasActiveFilters && (
+          <div className="mt-2.5 pt-2.5 border-t border-border-light flex items-center justify-between text-xs">
+            <span className="text-text-muted">
+              {lang === 'kh' ? 'កំពុងបង្ហាញលទ្ធផលដែលបានច្រោះ' : 'Showing filtered results'}
+            </span>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="text-primary font-medium hover:underline"
+            >
+              {lang === 'kh' ? 'សម្អាតតម្រង' : 'Clear filters'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Table */}
-      <div className="glass rounded-xl overflow-hidden">
+      <div className="bg-bg-surface border border-border rounded-xl overflow-hidden">
         {loading ? (
           <LoadingState variant="table" message={t('loading')} />
         ) : error ? (
-          <ErrorState message={error} onRetry={fetchItems} />
+          <ErrorState message={error} onRetry={() => fetchItems()} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={Package}
             title={t('noData')}
-            message={search || categoryFilter || statusFilter ? 'Try clearing your filters' : 'Add your first inventory item to get started'}
+            message={hasActiveFilters ? (lang === 'kh' ? 'សាកល្បងសម្អាតតម្រងស្វែងរក' : 'Try clearing your filters') : (lang === 'kh' ? 'បន្ថែមទំនិញដំបូងរបស់អ្នកដើម្បីចាប់ផ្តើម' : 'Add your first inventory item to get started')}
             action={
-              <Button size="sm" onClick={handleOpenAdd}>
-                <Plus className="h-3.5 w-3.5" /> {t('addNewItem')}
-              </Button>
+              hasActiveFilters ? (
+                <Button variant="outline" size="sm" onClick={clearFilters}>
+                  {lang === 'kh' ? 'សម្អាតតម្រង' : 'Clear filters'}
+                </Button>
+              ) : canManage ? (
+                <Button size="sm" onClick={handleOpenAdd}>
+                  <Plus className="h-3.5 w-3.5" /> {t('addNewItem')}
+                </Button>
+              ) : null
             }
           />
         ) : (
@@ -434,7 +495,7 @@ export default function InventoryPage() {
                         <td className="w-14 text-center">
                           <div
                             onClick={() => handleOpenView(item)}
-                            className="w-11 h-11 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-border flex items-center justify-center overflow-hidden cursor-pointer hover:border-primary/50 transition-all duration-200 shadow-xs mx-auto group/thumb backdrop-blur-md"
+                            className="w-10 h-10 rounded-lg bg-slate-100 border border-border flex items-center justify-center overflow-hidden cursor-pointer hover:border-border-hover transition-colors mx-auto group/thumb"
                             title={item.name}
                           >
                             {item.image_url ? (
@@ -442,7 +503,7 @@ export default function InventoryPage() {
                               <img
                                 src={item.image_url}
                                 alt={item.name}
-                                className="w-full h-full object-cover group-hover/thumb:scale-110 transition-transform duration-300"
+                                className="w-full h-full object-cover"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';
                                   if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'flex';
@@ -450,18 +511,24 @@ export default function InventoryPage() {
                               />
                             ) : null}
                             <div className={`w-full h-full flex items-center justify-center ${item.image_url ? 'hidden' : 'flex'}`}>
-                              <Package className="h-4 w-4 text-text-muted group-hover/thumb:text-primary transition-colors" />
+                              <Package className="h-4 w-4 text-text-muted" />
                             </div>
                           </div>
                         </td>
 
-                        <td className="font-mono text-xs font-bold text-primary dark:text-cyan-400 whitespace-nowrap">
+                        <td className="font-mono text-xs font-semibold text-text-secondary whitespace-nowrap">
                           {item.item_code}
                         </td>
 
                         <td>
-                          <div className="max-w-[220px]">
-                            <p className="font-semibold text-text-main text-xs truncate">{item.name}</p>
+                          <div className="max-w-[230px]">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenView(item)}
+                              className="font-semibold text-text-main hover:text-primary text-xs truncate block text-left w-full transition-colors"
+                            >
+                              {item.name}
+                            </button>
                             {item.description && (
                               <p className="text-[11px] text-text-muted truncate mt-0.5">{item.description}</p>
                             )}
@@ -469,32 +536,29 @@ export default function InventoryPage() {
                         </td>
 
                         <td>
-                          <div className="flex items-center gap-1.5 whitespace-nowrap">
-                            <span
-                              className="w-2 h-2 rounded-full flex-shrink-0"
-                              style={{ backgroundColor: item.category_color || '#367A43' }}
-                            />
-                            <span className="text-xs text-text-secondary">{item.category_name || 'Unassigned'}</span>
-                          </div>
+                          <span className="text-xs text-text-secondary whitespace-nowrap">
+                            {item.category_name || '—'}
+                          </span>
                         </td>
 
                         <td>
-                          <div className="min-w-[110px]">
+                          <div className="min-w-[115px]">
                             <div className="flex items-center justify-between text-xs mb-1">
-                              <span className="font-bold text-text-main">
+                              <span className="font-semibold text-text-main tabular-nums">
                                 {item.quantity} <span className="text-[11px] font-normal text-text-muted">{item.unit}</span>
                               </span>
-                              <span className="text-[10px] text-text-muted">Min: {item.min_stock_level}</span>
+                              <span className="text-[10px] text-text-muted tabular-nums">Min {item.min_stock_level}</span>
                             </div>
-                            <div className="w-full h-1.5 bg-black/[0.08] dark:bg-white/10 rounded-full overflow-hidden">
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all duration-300 ${item.quantity === 0
-                                  ? 'bg-danger'
-                                  : item.quantity <= item.min_stock_level
-                                    ? 'bg-warning'
-                                    : 'bg-primary-light'
-                                  }`}
-                                style={{ width: `${item.quantity === 0 ? 100 : Math.max(pct, 5)}%` }}
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  item.quantity === 0
+                                    ? 'bg-rose-500'
+                                    : item.quantity <= item.min_stock_level
+                                      ? 'bg-amber-500'
+                                      : 'bg-primary'
+                                }`}
+                                style={{ width: `${item.quantity === 0 ? 100 : Math.max(pct, 6)}%` }}
                               />
                             </div>
                           </div>
@@ -555,41 +619,42 @@ export default function InventoryPage() {
                     <div className="flex items-start gap-3">
                       <div
                         onClick={() => handleOpenView(item)}
-                        className="w-12 h-12 rounded-xl bg-black/[0.04] dark:bg-white/10 border border-border flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer shadow-xs"
+                        className="w-11 h-11 rounded-lg bg-slate-100 border border-border flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer"
                       >
                         {item.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={item.image_url}
                             alt={item.name}
                             className="w-full h-full object-cover"
-                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'flex';
+                            }}
                           />
-                        ) : (
-                          <Package className="h-5 w-5 text-primary dark:text-cyan-400" />
-                        )}
+                        ) : null}
+                        <div className={`w-full h-full flex items-center justify-center ${item.image_url ? 'hidden' : 'flex'}`}>
+                          <Package className="h-4.5 w-4.5 text-text-muted" />
+                        </div>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-bold text-primary dark:text-cyan-400">
+                          <span className="font-mono text-[11px] font-semibold text-text-muted">
                             {item.item_code}
                           </span>
                           {getStatusBadge(item.status)}
                         </div>
                         <h4
                           onClick={() => handleOpenView(item)}
-                          className="text-xs font-bold text-text-main truncate mt-0.5 cursor-pointer hover:text-primary transition-colors"
+                          className="text-xs font-semibold text-text-main truncate mt-0.5 cursor-pointer hover:text-primary transition-colors"
                         >
                           {item.name}
                         </h4>
                         <div className="flex items-center gap-1.5 mt-1 text-[11px] text-text-muted">
-                          <span
-                            className="w-2 h-2 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: item.category_color || '#367A43' }}
-                          />
-                          <span className="truncate">{item.category_name || 'Unassigned'}</span>
+                          <span className="truncate">{item.category_name || '—'}</span>
                           {item.location && (
                             <>
-                              <span>•</span>
+                              <span>·</span>
                               <span className="flex items-center gap-0.5 truncate">
                                 <MapPin className="h-3 w-3" />
                                 {item.location}
@@ -601,23 +666,24 @@ export default function InventoryPage() {
                     </div>
 
                     {/* Stock Level Bar */}
-                    <div className="p-2 rounded-lg bg-black/[0.02] dark:bg-white/[0.03] border border-border">
+                    <div className="px-2.5 py-2 rounded-lg bg-slate-50 border border-border-light">
                       <div className="flex items-center justify-between text-xs mb-1">
                         <span className="text-[11px] text-text-muted font-medium">{t('stockLevel')}</span>
-                        <span className="font-bold text-text-main">
+                        <span className="font-semibold text-text-main tabular-nums">
                           {item.quantity} {item.unit}{' '}
-                          <span className="text-[10px] font-normal text-text-muted">(Min: {item.min_stock_level})</span>
+                          <span className="text-[10px] font-normal text-text-muted">(Min {item.min_stock_level})</span>
                         </span>
                       </div>
-                      <div className="w-full h-1.5 bg-black/[0.08] dark:bg-white/10 rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${item.quantity === 0
-                            ? 'bg-danger'
-                            : item.quantity <= item.min_stock_level
-                              ? 'bg-warning'
-                              : 'bg-primary-light'
-                            }`}
-                          style={{ width: `${item.quantity === 0 ? 100 : Math.max(pct, 5)}%` }}
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            item.quantity === 0
+                              ? 'bg-rose-500'
+                              : item.quantity <= item.min_stock_level
+                                ? 'bg-amber-500'
+                                : 'bg-primary'
+                          }`}
+                          style={{ width: `${item.quantity === 0 ? 100 : Math.max(pct, 6)}%` }}
                         />
                       </div>
                     </div>
@@ -999,18 +1065,22 @@ export default function InventoryPage() {
         size="xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setIsViewOpen(false);
-                handleOpenEdit(selectedItem);
-              }}
-              className="gap-1.5"
-            >
-              <Edit2 className="h-3.5 w-3.5" />
-              {t('editItem')}
-            </Button>
+            <div>
+              {canManage && selectedItem && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setIsViewOpen(false);
+                    handleOpenEdit(selectedItem);
+                  }}
+                  className="gap-1.5"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                  {t('editItem')}
+                </Button>
+              )}
+            </div>
             <Button variant="secondary" size="sm" onClick={() => setIsViewOpen(false)}>
               {t('close')}
             </Button>
@@ -1019,31 +1089,23 @@ export default function InventoryPage() {
       >
         {selectedItem && (
           <div className="space-y-3">
-            {/* Main Row: Left Media Card + Right Executive Info Card */}
+            {/* Main Row: Left Media Card + Right Info Card */}
             <div className="flex flex-col sm:flex-row gap-3 items-stretch">
               {/* Left Column: Image & Status & Mini Gauge */}
-              <div className="w-full sm:w-56 shrink-0 bg-white rounded-xl border border-border p-3 flex flex-col items-center justify-between gap-2.5 shadow-2xs">
+              <div className="w-full sm:w-56 shrink-0 bg-bg-surface rounded-xl border border-border p-3 flex flex-col items-center justify-between gap-2.5">
                 {/* Photo Preview */}
-                <div className="relative group/viewimg w-full h-32 rounded-lg bg-neutral-50 border border-border flex items-center justify-center overflow-hidden">
+                <div className="w-full h-36 rounded-lg bg-slate-50 border border-border flex items-center justify-center overflow-hidden">
                   {selectedItem.image_url ? (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={selectedItem.image_url}
-                        alt={selectedItem.name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover/viewimg:scale-105"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'flex';
-                        }}
-                      />
-                      {selectedItem.image_url.includes('cloudinary') && (
-                        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-cyan-950/85 border border-cyan-400/40 text-cyan-300 backdrop-blur-md flex items-center gap-1">
-                          <span className="w-1 h-1 rounded-full bg-cyan-400 animate-pulse" />
-                          Cloud
-                        </div>
-                      )}
-                    </>
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selectedItem.image_url}
+                      alt={selectedItem.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                        if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'flex';
+                      }}
+                    />
                   ) : null}
                   <div className={`w-full h-full flex flex-col items-center justify-center text-text-muted ${selectedItem.image_url ? 'hidden' : 'flex'}`}>
                     <Package className="h-7 w-7 text-text-muted/60 mb-0.5" />
@@ -1051,36 +1113,30 @@ export default function InventoryPage() {
                   </div>
                 </div>
 
-                {/* Badges Row */}
+                {/* Code + Status Row */}
                 <div className="w-full flex items-center justify-between gap-1.5">
-                  <span className="font-mono text-[11px] font-bold text-primary px-2 py-0.5 rounded bg-primary/10 border border-primary/20">
+                  <span className="font-mono text-[11px] font-semibold text-text-secondary px-2 py-0.5 rounded bg-slate-100 border border-border">
                     {selectedItem.item_code}
                   </span>
                   {getStatusBadge(selectedItem.status)}
                 </div>
 
                 {/* Mini Stock Gauge */}
-                <div className="w-full bg-neutral-50 rounded-lg p-2 border border-border/80">
-                  <div className="flex items-center justify-between text-[11px] mb-1">
+                <div className="w-full bg-slate-50 rounded-lg p-2.5 border border-border-light">
+                  <div className="flex items-center justify-between text-[11px] mb-1.5">
                     <span className="text-text-muted font-medium">{t('stockLevel')}</span>
-                    <span className="font-bold text-text-main">{selectedItem.quantity} {selectedItem.unit}</span>
+                    <span className="font-semibold text-text-main tabular-nums">{selectedItem.quantity} {selectedItem.unit}</span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-neutral-200 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
                     {(() => {
                       const qty = Number(selectedItem.quantity) || 0;
                       const min = Number(selectedItem.min_stock_level) || 0;
-                      let pct = min > 0 ? Math.min(Math.round((qty / (min * 2)) * 100), 100) : (qty > 0 ? 100 : 0);
-                      let colorClass = 'bg-emerald-500';
-                      if (qty === 0) {
-                        pct = 0;
-                        colorClass = 'bg-rose-500';
-                      } else if (qty <= min) {
-                        colorClass = 'bg-amber-500';
-                      }
+                      const pct = min > 0 ? Math.min(Math.round((qty / (min * 2)) * 100), 100) : (qty > 0 ? 100 : 0);
+                      const colorClass = qty === 0 ? 'bg-rose-500' : qty <= min ? 'bg-amber-500' : 'bg-primary';
                       return (
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${colorClass}`}
-                          style={{ width: `${Math.max(pct, qty > 0 ? 8 : 0)}%` }}
+                          className={`h-full rounded-full transition-all duration-300 ${colorClass}`}
+                          style={{ width: `${qty === 0 ? 100 : Math.max(pct, 8)}%` }}
                         />
                       );
                     })()}
@@ -1088,91 +1144,72 @@ export default function InventoryPage() {
                 </div>
               </div>
 
-              {/* Right Column: Title + 6 Specifications + Description */}
-              <div className="flex-1 min-w-0 bg-white rounded-xl border border-border p-3.5 flex flex-col justify-between gap-2.5 shadow-2xs">
-                {/* Header Title + Category Pill */}
-                <div className="flex items-start justify-between gap-2 border-b border-border/60 pb-2">
+              {/* Right Column: Title + 6 Neutral Specifications + Description */}
+              <div className="flex-1 min-w-0 bg-bg-surface rounded-xl border border-border p-4 flex flex-col justify-between gap-3">
+                <div className="flex items-start justify-between gap-2 border-b border-border-light pb-2.5">
                   <div className="min-w-0">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-text-muted">
+                    <span className="text-[10px] uppercase font-semibold tracking-wider text-text-muted">
                       {lang === 'kh' ? 'ព័ត៌មានលម្អិតនៃទំនិញ' : 'Item Specifications'}
                     </span>
-                    <h3 className="text-base font-bold text-text-main leading-snug truncate">
+                    <h3 className="text-base font-bold text-text-main leading-snug truncate mt-0.5">
                       {selectedItem.name}
                     </h3>
                   </div>
                   {selectedItem.category_name && (
-                    <span className="text-xs font-medium text-primary px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20 shrink-0">
+                    <span className="text-xs font-medium text-text-secondary px-2.5 py-1 rounded-lg bg-slate-100 border border-border shrink-0">
                       {selectedItem.category_name}
                     </span>
                   )}
                 </div>
 
-                {/* 6 Key Specifications in a 3-column x 2-row clean grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {/* Spec 1: Quantity */}
-                  <div className="p-2 rounded-lg bg-neutral-50/80 border border-border/70 flex items-center gap-2">
-                    <div className="w-6.5 h-6.5 rounded bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-                      <Package className="h-3 w-3" />
-                    </div>
+                {/* 6 Key Specifications (Clean Neutral Style) */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-border-light flex items-center gap-2.5">
+                    <Package className="h-4 w-4 text-text-muted shrink-0" />
                     <div className="min-w-0">
                       <p className="text-[10px] text-text-muted truncate">{t('quantity')}</p>
-                      <p className="text-xs font-bold text-text-main truncate">{selectedItem.quantity} {selectedItem.unit}</p>
+                      <p className="text-xs font-semibold text-text-main truncate tabular-nums">{selectedItem.quantity} {selectedItem.unit}</p>
                     </div>
                   </div>
 
-                  {/* Spec 2: Min Stock Alert */}
-                  <div className="p-2 rounded-lg bg-neutral-50/80 border border-border/70 flex items-center gap-2">
-                    <div className="w-6.5 h-6.5 rounded bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
-                      <AlertTriangle className="h-3 w-3" />
-                    </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-border-light flex items-center gap-2.5">
+                    <AlertTriangle className="h-4 w-4 text-text-muted shrink-0" />
                     <div className="min-w-0">
                       <p className="text-[10px] text-text-muted truncate">{t('minStockAlert')}</p>
-                      <p className="text-xs font-semibold text-text-main truncate">{selectedItem.min_stock_level} {selectedItem.unit}</p>
+                      <p className="text-xs font-semibold text-text-main truncate tabular-nums">{selectedItem.min_stock_level} {selectedItem.unit}</p>
                     </div>
                   </div>
 
-                  {/* Spec 3: Location */}
-                  <div className="p-2 rounded-lg bg-neutral-50/80 border border-border/70 flex items-center gap-2">
-                    <div className="w-6.5 h-6.5 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
-                      <MapPin className="h-3 w-3" />
-                    </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-border-light flex items-center gap-2.5">
+                    <MapPin className="h-4 w-4 text-text-muted shrink-0" />
                     <div className="min-w-0">
                       <p className="text-[10px] text-text-muted truncate">{t('location')}</p>
                       <p className="text-xs font-semibold text-text-main truncate">{selectedItem.location || '—'}</p>
                     </div>
                   </div>
 
-                  {/* Spec 4: Purchase Price */}
-                  <div className="p-2 rounded-lg bg-neutral-50/80 border border-border/70 flex items-center gap-2">
-                    <div className="w-6.5 h-6.5 rounded bg-teal-50 text-teal-600 flex items-center justify-center shrink-0 border border-teal-100">
-                      <DollarSign className="h-3 w-3" />
-                    </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-border-light flex items-center gap-2.5">
+                    <DollarSign className="h-4 w-4 text-text-muted shrink-0" />
                     <div className="min-w-0">
                       <p className="text-[10px] text-text-muted truncate">{t('purchasePrice')}</p>
-                      <p className="text-xs font-bold text-text-main truncate">
+                      <p className="text-xs font-semibold text-text-main truncate tabular-nums">
                         {selectedItem.purchase_price ? `$${parseFloat(selectedItem.purchase_price).toFixed(2)}` : 'N/A'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Spec 5: Purchase Date */}
-                  <div className="p-2 rounded-lg bg-neutral-50/80 border border-border/70 flex items-center gap-2">
-                    <div className="w-6.5 h-6.5 rounded bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
-                      <Calendar className="h-3 w-3" />
-                    </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-border-light flex items-center gap-2.5">
+                    <Calendar className="h-4 w-4 text-text-muted shrink-0" />
                     <div className="min-w-0">
                       <p className="text-[10px] text-text-muted truncate">{t('purchaseDate')}</p>
-                      <p className="text-xs font-semibold text-text-main truncate">
+                      <p className="text-xs font-semibold text-text-main truncate tabular-nums">
                         {selectedItem.purchase_date ? selectedItem.purchase_date.split('T')[0] : 'N/A'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Spec 6: Supplier */}
-                  <div className="p-2 rounded-lg bg-neutral-50/80 border border-border/70 flex items-center gap-2">
-                    <div className="w-6.5 h-6.5 rounded bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 border border-purple-100">
-                      <Truck className="h-3 w-3" />
-                    </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-border-light flex items-center gap-2.5">
+                    <Truck className="h-4 w-4 text-text-muted shrink-0" />
                     <div className="min-w-0">
                       <p className="text-[10px] text-text-muted truncate">{t('supplier')}</p>
                       <p className="text-xs font-semibold text-text-main truncate">
@@ -1184,11 +1221,11 @@ export default function InventoryPage() {
 
                 {/* Description Row */}
                 {selectedItem.description && (
-                  <div className="rounded-lg bg-neutral-50/80 border border-border/70 px-3 py-2 flex items-start gap-2">
-                    <FileText className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                  <div className="rounded-lg bg-slate-50 border border-border-light px-3 py-2.5 flex items-start gap-2.5">
+                    <FileText className="h-3.5 w-3.5 text-text-muted shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">{t('description')}</p>
-                      <p className="text-xs text-text-main leading-snug line-clamp-2">
+                      <p className="text-xs text-text-main leading-relaxed mt-0.5">
                         {selectedItem.description}
                       </p>
                     </div>
@@ -1206,9 +1243,10 @@ export default function InventoryPage() {
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={handleDeleteConfirm}
         title={t('delete')}
-        message={t('confirmDeleteItem')}
+        message={`${t('confirmDeleteItem')}${selectedItem?.name ? ` "${selectedItem.name}"` : ''}`}
         confirmText={t('delete')}
-        variant="danger"
+        cancelText={t('cancel')}
+        danger
         loading={submitting}
       />
     </div>
